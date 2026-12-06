@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Lịch hẹn</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .list-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 22px 24px;
+        }
+
+        .list-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+            .list-head h2 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--text-mute);
+            padding: 30px 12px;
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .search-row select,
+        .search-row input[type="date"] {
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13.5px;
+            background: #fff;
+            min-width: 150px;
+        }
+
+        /* Pill trạng thái Lịch hẹn */
+        .lh-pill {
+            font-size: 11.5px;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .lh-pill.choxacnhan {
+                background: #fff8e6;
+                color: #a5760a;
+            }
+
+            .lh-pill.daxacnhan {
+                background: var(--blue-soft);
+                color: var(--blue);
+            }
+
+            .lh-pill.hoanthanh {
+                background: #e8f8ee;
+                color: #16a34a;
+            }
+
+            .lh-pill.dahuy {
+                background: #fdeaea;
+                color: #c0392b;
+            }
+
+        /* MODAL dùng chung */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,27,61,0.45);
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .modal-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 40px rgba(15,27,61,0.22);
+            width: 480px;
+            max-width: 92vw;
+            padding: 24px 26px 20px 26px;
+            max-height: 86vh;
+            overflow-y: auto;
+        }
+
+            .modal-card h3 {
+                margin: 0 0 18px 0;
+                font-size: 16px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 6px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .modal-confirm p {
+            font-size: 13.5px;
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0 0 4px 0;
+        }
+
+        .field-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-error.show {
+                display: block;
+            }
+
+        /* Modal đổi trạng thái nhanh */
+        .quick-status-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
+        }
+
+            .quick-status-row button {
+                flex: 1 1 auto;
+            }
+        .cal-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .cal-title {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .cal-dow {
+            text-align: center;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-mute);
+            padding: 4px 0;
+        }
+
+        .cal-cell {
+            min-height: 84px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px;
+            font-size: 11.5px;
+            cursor: pointer;
+            background: #fff;
+            transition: background .15s;
+        }
+
+            .cal-cell:hover {
+                background: #f6f7fb;
+            }
+
+            .cal-cell.ngoai-thang {
+                opacity: .35;
+            }
+
+            .cal-cell.hom-nay {
+                border-color: var(--blue);
+                border-width: 2px;
+            }
+
+        .cal-daynum {
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .cal-dot-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+        }
+
+        .cal-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--blue);
+        }
+
+        .cal-more {
+            font-size: 10.5px;
+            color: var(--text-mute);
+            margin-top: 2px;
+        }
+
+        .ngay-item {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+            .ngay-item:hover {
+                background: #f6f7fb;
+            }
+    </style>
+    <link rel="stylesheet" href="creation-wizard.css">
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Lịch hẹn</div>
+</div>
+
+            <div class="list-card">
+                <div class="list-head">
+                    <h2>Danh sách Lịch hẹn</h2>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-outline btn-sm" id="btnCheDoDanhSach" onclick="chuyenCheDoXem('list')">☰ Danh sách</button>
+                        <button class="btn btn-outline btn-sm" id="btnCheDoLich" onclick="chuyenCheDoXem('calendar')">📅 Lịch tháng</button>
+                        <button class="btn btn-primary btn-sm" onclick="moModalThem()">+ Đặt lịch hẹn</button>
+                    </div>
+                </div>
+
+                <div class="search-row" id="lh-search-row">
+                    <input type="text" id="lh-search" placeholder="Tìm theo tên hoặc số điện thoại..." onkeydown="if(event.key==='Enter') timKiem()">
+                    <select id="lh-loctt" onchange="timKiem()">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="Chờ xác nhận">Chờ xác nhận</option>
+                        <option value="Đã xác nhận">Đã xác nhận</option>
+                        <option value="Hoàn thành">Hoàn thành</option>
+                        <option value="Đã hủy">Đã hủy</option>
+                    </select>
+                    <input type="date" id="lh-tungay" onchange="timKiem()" title="Từ ngày">
+                    <input type="date" id="lh-denngay" onchange="timKiem()" title="Đến ngày">
+                    <button class="btn btn-outline" onclick="timKiem()">🔍 Tìm kiếm</button>
+                    <button class="btn btn-outline" onclick="xoaBoLoc()">Xóa lọc</button>
+                </div>
+
+                <div class="table-wrap" id="lh-view-list">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Khách hàng / Liên hệ</th>
+                                <th>SĐT</th>
+                                <th>Tiêu đề</th>
+                                <th>Ngày hẹn</th>
+                                <th>Giờ hẹn</th>
+                                <th>Địa điểm</th>
+                                <th>Người phụ trách</th>
+                                <th>Trạng thái</th>
+                                <th style="width:230px">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lh-tbody"></tbody>
+                    </table>
+                </div>
+
+                <!-- 3.2 VIEW CALENDAR -->
+                <div id="lh-view-calendar" style="display:none;">
+                    <div class="cal-nav">
+                        <button class="btn btn-outline btn-sm" onclick="doiThangLich(-1)">‹ Tháng trước</button>
+                        <div class="cal-title" id="cal-title"></div>
+                        <button class="btn btn-outline btn-sm" onclick="doiThangLich(1)">Tháng sau ›</button>
+                    </div>
+                    <div class="cal-grid" id="cal-grid"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL XEM NHANH LỊCH HẸN TRONG NGÀY (chế độ Lịch tháng) -->
+    <div class="modal-overlay" id="modalNgay">
+        <div class="modal-card">
+            <h3 id="ngayTieuDe">Lịch hẹn trong ngày</h3>
+            <div id="ngay-danhsach"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalNgay()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL THÊM / SỬA LỊCH HẸN -->
+    <div class="modal-overlay" id="modalForm">
+        <div class="modal-card">
+            <h3 id="modalFormTitle">Đặt lịch hẹn mới</h3>
+            <div id="formError" class="field-error"></div>
+            <form id="formLichHen" onsubmit="return luuLichHen(event)">
+                <input type="hidden" id="f-id">
+                <div class="field" data-step="1">
+                    <label>Khách hàng / Liên hệ <span class="req">*</span></label>
+                    <input type="text" id="f-tenkhachhang" required>
+                </div>
+                <div class="grid" data-step="1">
+                    <div class="field">
+                        <label>Số điện thoại</label>
+                        <input type="text" id="f-sdtkhachhang" data-only-so="dienthoai" maxlength="11">
+                    </div>
+                    <div class="field">
+                        <label>Người phụ trách</label>
+                        <input type="text" id="f-nguoiphutrach" placeholder="Tên tư vấn viên">
+                    </div>
+                </div>
+                <div class="field" data-step="2">
+                    <label>Tiêu đề cuộc hẹn</label>
+                    <input type="text" id="f-tieude" placeholder="VD: Tư vấn sản phẩm bảo hiểm">
+                </div>
+                <div class="grid" data-step="2">
+                    <div class="field">
+                        <label>Ngày hẹn <span class="req">*</span></label>
+                        <input type="date" id="f-ngayhen" required>
+                    </div>
+                    <div class="field">
+                        <label>Giờ hẹn</label>
+                        <input type="time" id="f-giohen">
+                    </div>
+                </div>
+                <div class="field" data-step="3">
+                    <label>Địa điểm</label>
+                    <input type="text" id="f-diadiem" placeholder="VD: Văn phòng, quán cà phê, online...">
+                </div>
+                <div class="field" data-step="2">
+                    <label>Nhắc trước</label>
+                    <select id="f-phutnhactruoc">
+                        <option value="0">Không nhắc</option>
+                        <option value="15">15 phút trước</option>
+                        <option value="30">30 phút trước</option>
+                        <option value="60">1 giờ trước</option>
+                        <option value="120">2 giờ trước</option>
+                        <option value="1440">1 ngày trước</option>
+                    </select>
+                </div>
+                <div class="field" data-step="3">
+                    <label>Nội dung</label>
+                    <textarea id="f-noidung" rows="2" placeholder="Nội dung trao đổi dự kiến"></textarea>
+                </div>
+                <div class="field" data-step="3">
+                    <label>Ghi chú</label>
+                    <textarea id="f-ghichu" rows="2"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalThem()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnLuuLichHen">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL ĐỔI TRẠNG THÁI / GHI NHẬN KẾT QUẢ -->
+    <div class="modal-overlay" id="modalTrangThai">
+        <div class="modal-card">
+            <h3>Cập nhật trạng thái — <span id="ttTenLichHen"></span></h3>
+            <div id="ttError" class="field-error"></div>
+            <div class="field">
+                <label>Trạng thái</label>
+                <div class="quick-status-row">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="chonTrangThaiNhanh('Chờ xác nhận')" id="qtt-choxacnhan">Chờ xác nhận</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="chonTrangThaiNhanh('Đã xác nhận')" id="qtt-daxacnhan">Đã xác nhận</button>
+                </div>
+                <div class="quick-status-row">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="chonTrangThaiNhanh('Hoàn thành')" id="qtt-hoanthanh">Hoàn thành</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="chonTrangThaiNhanh('Đã hủy')" id="qtt-dahuy">Đã hủy</button>
+                </div>
+            </div>
+            <div class="field">
+                <label>Kết quả cuộc hẹn</label>
+                <select id="tt-ketqua"></select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalTrangThai()">Đóng</button>
+                <button type="button" class="btn btn-primary" id="btnLuuTrangThai" onclick="luuTrangThaiLichHen()">Lưu trạng thái</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN XÓA -->
+    <div class="modal-overlay" id="modalXoa">
+        <div class="modal-card modal-confirm">
+            <h3>Xóa lịch hẹn?</h3>
+            <p>Bạn có chắc muốn xóa lịch hẹn với <b id="xoaTenLichHen"></b>? Hành động này không thể hoàn tác.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalXoa()">Hủy</button>
+                <button type="button" class="btn btn-primary" id="btnXacNhanXoa" style="background:#e0424a" onclick="xoaLichHenXacNhan()">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function formatNgay(iso) {
+            if (!iso) return '';
+            const p = (iso.split(' ')[0] || '').split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function pillClass(trangThai) {
+            switch (trangThai) {
+                case 'Chờ xác nhận': return 'choxacnhan';
+                case 'Đã xác nhận': return 'daxacnhan';
+                case 'Hoàn thành': return 'hoanthanh';
+                case 'Đã hủy': return 'dahuy';
+                default: return 'choxacnhan';
+            }
+        }
+
+        /* ================= DANH SÁCH / TÌM KIẾM ================= */
+        let lichHenList = [];
+        // 2/4/7: khi mở trang từ nút "+ Lịch hẹn" ở Khách hàng 360° (kèm ?khachHangId=...),
+        // lịch hẹn tạo ra phải liên kết đúng về khách hàng đó — trước đây trang này chỉ có
+        // ô "Tên khách hàng" tự gõ tay, không hề gửi khachHangId lên server nên lịch hẹn tạo
+        // ra luôn bị "mồ côi", không xuất hiện lại ở bước "Chăm sóc & lịch hẹn" của 360°.
+        let khachHangIdTuUrl = 0;
+        // BUGFIX (lead-gate): tương tự khachHangIdTuUrl ở trên nhưng cho Lead — khi mở trang
+        // từ nút "+ Lịch hẹn" ở leads.html (kèm ?leadId=...). Trước đây KHÔNG hề có cơ chế
+        // này: leads.html không có nút tạo lịch hẹn nào cả, nên cột LichHen.LeadId không bao
+        // giờ được set qua UI, khiến Database.LeadDuDieuKienChuyenDoi() (yêu cầu Lead phải có
+        // >=1 lịch hẹn "Hoàn thành") luôn thất bại — KHÔNG Lead nào chuyển đổi được thành
+        // Khách hàng. Thêm biến này + payload leadid bên dưới để sửa tận gốc.
+        let leadIdTuUrl = 0;
+
+        async function loadLichHen(tuKhoa, trangThai, tuNgay, denNgay) {
+            try {
+                lichHenList = await goiBridge('LayDanhSachLichHen', tuKhoa || '', trangThai || '', tuNgay || '', denNgay || '');
+                renderTable(lichHenList);
+                if (_cheDoXemHienTai === 'calendar') veLichThang();
+            } catch (e) {
+                showToast('Không tải được danh sách lịch hẹn: ' + e.message);
+            }
+        }
+
+        /* ================= 3.2 VIEW CALENDAR (lịch tháng) ================= */
+        let _cheDoXemHienTai = 'list';
+        let _thangDangXem = new Date();
+
+        function chuyenCheDoXem(cheDo) {
+            _cheDoXemHienTai = cheDo;
+            const laDanhSach = cheDo === 'list';
+            document.getElementById('lh-view-list').style.display = laDanhSach ? '' : 'none';
+            document.getElementById('lh-view-calendar').style.display = laDanhSach ? 'none' : '';
+            document.getElementById('lh-search-row').style.display = laDanhSach ? '' : 'none';
+            document.getElementById('btnCheDoDanhSach').classList.toggle('btn-primary', laDanhSach);
+            document.getElementById('btnCheDoDanhSach').classList.toggle('btn-outline', !laDanhSach);
+            document.getElementById('btnCheDoLich').classList.toggle('btn-primary', !laDanhSach);
+            document.getElementById('btnCheDoLich').classList.toggle('btn-outline', laDanhSach);
+            if (!laDanhSach) veLichThang();
+        }
+
+        function doiThangLich(delta) {
+            _thangDangXem.setMonth(_thangDangXem.getMonth() + delta);
+            veLichThang();
+        }
+
+        function veLichThang() {
+            const nam = _thangDangXem.getFullYear();
+            const thang = _thangDangXem.getMonth(); // 0-based
+            document.getElementById('cal-title').textContent = `Tháng ${thang + 1} / ${nam}`;
+
+            // Gom lịch hẹn theo ngày (yyyy-mm-dd) từ toàn bộ lichHenList hiện có trong bộ nhớ.
+            const theoNgay = {};
+            lichHenList.forEach(l => {
+                if (!l.ngayhen) return;
+                (theoNgay[l.ngayhen] = theoNgay[l.ngayhen] || []).push(l);
+            });
+
+            const ngayDauThang = new Date(nam, thang, 1);
+            const soNgayTrongThang = new Date(nam, thang + 1, 0).getDate();
+            const thuCuaNgay1 = ngayDauThang.getDay(); // 0 = Chủ nhật
+            const homNayStr = formatIsoNgay(new Date());
+
+            let html = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map(d => `<div class="cal-dow">${d}</div>`).join('');
+
+            // Ô trống đầu tháng
+            for (let i = 0; i < thuCuaNgay1; i++) html += `<div class="cal-cell ngoai-thang"></div>`;
+
+            for (let ngay = 1; ngay <= soNgayTrongThang; ngay++) {
+                const isoNgay = formatIsoNgay(new Date(nam, thang, ngay));
+                const dsHen = theoNgay[isoNgay] || [];
+                const laHomNay = isoNgay === homNayStr;
+                const cham = dsHen.slice(0, 6).map(() => '<span class="cal-dot"></span>').join('');
+                html += `
+                    <div class="cal-cell ${laHomNay ? 'hom-nay' : ''}" onclick="moModalNgay('${isoNgay}')">
+                        <div class="cal-daynum">${ngay}</div>
+                        <div class="cal-dot-row">${cham}</div>
+                        ${dsHen.length > 0 ? `<div class="cal-more">${dsHen.length} lịch hẹn</div>` : ''}
+                    </div>`;
+            }
+
+            document.getElementById('cal-grid').innerHTML = html;
+        }
+
+        function formatIsoNgay(d) {
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function moModalNgay(isoNgay) {
+            const dsHen = lichHenList.filter(l => l.ngayhen === isoNgay);
+            document.getElementById('ngayTieuDe').textContent = `Lịch hẹn ngày ${formatNgay(isoNgay)}`;
+            const el = document.getElementById('ngay-danhsach');
+            if (dsHen.length === 0) {
+                el.innerHTML = '<p style="color:var(--text-mute)">Không có lịch hẹn nào trong ngày này.</p>';
+            } else {
+                el.innerHTML = dsHen.map(l => `
+                    <div class="ngay-item" onclick="dongModalNgay(); moModalSua(${l.id})">
+                        <div><b>${escapeHtml(l.giohen || '--:--')}</b> — ${escapeHtml(l.tenkhachhang)}</div>
+                        <div>${escapeHtml(l.tieude || '')} ${l.diadiem ? '• ' + escapeHtml(l.diadiem) : ''}</div>
+                        <span class="lh-pill ${pillClass(l.trangthai)}">${escapeHtml(l.trangthai)}</span>
+                    </div>`).join('');
+            }
+            document.getElementById('modalNgay').classList.add('show');
+        }
+
+        function dongModalNgay() {
+            document.getElementById('modalNgay').classList.remove('show');
+        }
+
+        function timKiem() {
+            const tuKhoa = document.getElementById('lh-search').value.trim();
+            const tt = document.getElementById('lh-loctt').value;
+            const tuNgay = document.getElementById('lh-tungay').value;
+            const denNgay = document.getElementById('lh-denngay').value;
+            loadLichHen(tuKhoa, tt, tuNgay, denNgay);
+        }
+
+        function xoaBoLoc() {
+            document.getElementById('lh-search').value = '';
+            document.getElementById('lh-loctt').value = '';
+            document.getElementById('lh-tungay').value = '';
+            document.getElementById('lh-denngay').value = '';
+            timKiem();
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById('lh-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Không có lịch hẹn nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(l => `
+                                <tr>
+                                    <td>${escapeHtml(l.tenkhachhang)}</td>
+                                    <td>${escapeHtml(l.sdtkhachhang)}</td>
+                                    <td>${escapeHtml(l.tieude)}</td>
+                                    <td>${formatNgay(l.ngayhen)}</td>
+                                    <td>${escapeHtml(l.giohen)}</td>
+                                    <td>${escapeHtml(l.diadiem)}</td>
+                                    <td>${escapeHtml(l.nguoiphutrach)}</td>
+                                    <td><span class="lh-pill ${pillClass(l.trangthai)}">${escapeHtml(l.trangthai)}</span></td>
+                                    <td class="row-actions">
+                                        <button class="btn btn-outline btn-sm" onclick='moModalSua(${l.id})'>Sửa</button>
+                                        <button class="btn btn-outline btn-sm" onclick='moModalTrangThai(${l.id})'>Trạng thái</button>
+                                        <button class="btn btn-outline btn-sm" onclick='moModalXoa(${l.id}, ${JSON.stringify(l.tenkhachhang)})'>Xóa</button>
+                                    </td>
+                                </tr>`).join('');
+        }
+
+        /* ================= MODAL THÊM / SỬA ================= */
+        function moModalThem() {
+            document.getElementById('modalFormTitle').textContent = 'Đặt lịch hẹn mới';
+            document.getElementById('formLichHen').reset();
+            document.getElementById('f-id').value = '';
+            khachHangIdTuUrl = 0;
+            leadIdTuUrl = 0;
+            anLoiForm();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        async function moModalThemChoKhachHang(khachHangId) {
+            moModalThem();
+            khachHangIdTuUrl = khachHangId;
+            try {
+                const r = await goiBridge('LayHanhTrinh360', khachHangId);
+                const kh = (r && r.khachhang) || {};
+                document.getElementById('f-tenkhachhang').value = kh.ten || '';
+                document.getElementById('f-sdtkhachhang').value = kh.sdt || '';
+                const noi = document.getElementById('formError');
+                noi.textContent = 'Đã tự điền thông tin từ khách hàng "' + (kh.ten || '—') + '".';
+                // #formError mặc định có nền/viền màu đỏ (dùng cho báo lỗi) — đổi cả nền/viền
+                // sang tông xanh dương nhạt cho đúng ý nghĩa "thông báo", tránh nhìn như lỗi.
+                noi.style.color = '#0f766e';
+                noi.style.background = '#eafaf3';
+                noi.style.borderColor = '#bfe8d6';
+                noi.classList.add('show');
+            } catch (e) { /* không chặn tạo mới nếu tải thông tin khách hàng thất bại */ }
+        }
+
+        // BUGFIX (lead-gate): mở modal tạo mới đã tự điền tên/SĐT từ Lead + gán leadIdTuUrl,
+        // gọi từ nút "+ Lịch hẹn" ở leads.html (qua ?leadId=&leadTen=&leadSdt=). Lead không có
+        // API "lấy theo Id" riêng nên nhận tên/SĐT thẳng qua URL (đã có sẵn ở leads.html) thay
+        // vì gọi thêm 1 bridge request như cách làm với Khách hàng.
+        function moModalThemChoLead(leadId, hoTen, sdt) {
+            moModalThem();
+            leadIdTuUrl = leadId;
+            document.getElementById('f-tenkhachhang').value = hoTen || '';
+            document.getElementById('f-sdtkhachhang').value = sdt || '';
+            const noi = document.getElementById('formError');
+            noi.textContent = 'Đã tự điền thông tin từ Lead "' + (hoTen || '—') + '".';
+            noi.style.color = '#0f766e';
+            noi.style.background = '#eafaf3';
+            noi.style.borderColor = '#bfe8d6';
+            noi.classList.add('show');
+        }
+
+        function moModalSua(id) {
+            const l = lichHenList.find(x => x.id === id);
+            if (!l) return;
+            khachHangIdTuUrl = 0;
+            leadIdTuUrl = 0;
+            document.getElementById('modalFormTitle').textContent = 'Sửa lịch hẹn';
+            document.getElementById('f-id').value = l.id;
+            document.getElementById('f-tenkhachhang').value = l.tenkhachhang || '';
+            document.getElementById('f-sdtkhachhang').value = l.sdtkhachhang || '';
+            document.getElementById('f-nguoiphutrach').value = l.nguoiphutrach || '';
+            document.getElementById('f-tieude').value = l.tieude || '';
+            document.getElementById('f-ngayhen').value = l.ngayhen || '';
+            document.getElementById('f-giohen').value = l.giohen || '';
+            document.getElementById('f-diadiem').value = l.diadiem || '';
+            document.getElementById('f-noidung').value = l.noidung || '';
+            document.getElementById('f-ghichu').value = l.ghichu || '';
+            document.getElementById('f-phutnhactruoc').value = l.phutnhactruoc || '0';
+            anLoiForm();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        function dongModalThem() {
+            document.getElementById('modalForm').classList.remove('show');
+        }
+
+        function hienLoiForm(msg) {
+            const el = document.getElementById('formError');
+            el.textContent = msg;
+            // Xoá override màu (nếu trước đó đang hiện thông báo xanh "đã tự điền...") để lỗi
+            // thật luôn hiện đúng màu đỏ mặc định, không bị dính màu xanh còn sót lại.
+            el.style.color = '';
+            el.style.background = '';
+            el.style.borderColor = '';
+            el.classList.add('show');
+        }
+        function anLoiForm() {
+            document.getElementById('formError').classList.remove('show');
+        }
+
+        async function luuLichHen(e) {
+            e.preventDefault();
+            anLoiForm();
+
+            const id = document.getElementById('f-id').value;
+            const payload = {
+                tenkhachhang: document.getElementById('f-tenkhachhang').value.trim(),
+                sdtkhachhang: document.getElementById('f-sdtkhachhang').value.trim(),
+                khachhangid: khachHangIdTuUrl || 0,
+                leadid: leadIdTuUrl || 0,
+                tieude: document.getElementById('f-tieude').value.trim(),
+                ngayhen: document.getElementById('f-ngayhen').value,
+                giohen: document.getElementById('f-giohen').value,
+                diadiem: document.getElementById('f-diadiem').value.trim(),
+                noidung: document.getElementById('f-noidung').value.trim(),
+                nguoiphutrach: document.getElementById('f-nguoiphutrach').value.trim(),
+                ghichu: document.getElementById('f-ghichu').value.trim(),
+                phutnhactruoc: Number(document.getElementById('f-phutnhactruoc').value || 0),
+            };
+
+            if (!payload.tenkhachhang) {
+                hienLoiForm('Vui lòng nhập tên khách hàng/liên hệ.');
+                return false;
+            }
+            if (!payload.ngayhen) {
+                hienLoiForm('Vui lòng chọn ngày hẹn.');
+                return false;
+            }
+
+            const btn = document.getElementById('btnLuuLichHen');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                let ket;
+                if (id) {
+                    payload.id = Number(id);
+                    ket = await goiBridge('CapNhatLichHen', JSON.stringify(payload));
+                } else {
+                    ket = await goiBridge('ThemLichHen', JSON.stringify(payload));
+                }
+
+                if (!ket.success) {
+                    hienLoiForm(ket.message || 'Không thể lưu lịch hẹn.');
+                    return false;
+                }
+
+                dongModalThem();
+                showToast(id ? 'Đã cập nhật lịch hẹn.' : 'Đã đặt lịch hẹn mới.', false);
+                timKiem();
+            } catch (err) {
+                hienLoiForm(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu';
+            }
+            return false;
+        }
+
+        /* ================= MODAL ĐỔI TRẠNG THÁI ================= */
+        let _lichHenDangXemId = null;
+        let _trangThaiDangChon = '';
+        let _dsKetQuaCuocHen = [];
+
+        async function moModalTrangThai(id) {
+            const l = lichHenList.find(x => x.id === id);
+            if (!l) return;
+            _lichHenDangXemId = id;
+            document.getElementById('ttTenLichHen').textContent = l.tenkhachhang || '';
+            document.getElementById('ttError').classList.remove('show');
+            chonTrangThaiNhanh(l.trangthai || 'Chờ xác nhận');
+
+            if (_dsKetQuaCuocHen.length === 0) {
+                try { _dsKetQuaCuocHen = await goiBridge('LayDanhSachKetQuaCuocHen'); } catch (e) { _dsKetQuaCuocHen = []; }
+            }
+            const sel = document.getElementById('tt-ketqua');
+            sel.innerHTML = _dsKetQuaCuocHen.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+            sel.value = l.ketquacuochen || 'Chưa có kết quả';
+
+            document.getElementById('modalTrangThai').classList.add('show');
+        }
+
+        function chonTrangThaiNhanh(tt) {
+            _trangThaiDangChon = tt;
+            const anhXa = { 'Chờ xác nhận': 'qtt-choxacnhan', 'Đã xác nhận': 'qtt-daxacnhan', 'Hoàn thành': 'qtt-hoanthanh', 'Đã hủy': 'qtt-dahuy' };
+            Object.values(anhXa).forEach(elId => document.getElementById(elId).classList.remove('btn-primary'));
+            Object.values(anhXa).forEach(elId => document.getElementById(elId).classList.add('btn-outline'));
+            const chon = anhXa[tt];
+            if (chon) {
+                document.getElementById(chon).classList.remove('btn-outline');
+                document.getElementById(chon).classList.add('btn-primary');
+            }
+        }
+
+        async function luuTrangThaiLichHen() {
+            if (_lichHenDangXemId === null) return;
+            const btn = document.getElementById('btnLuuTrangThai');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+            try {
+                const payload = { id: _lichHenDangXemId, trangthai: _trangThaiDangChon, ketquacuochen: document.getElementById('tt-ketqua').value };
+                const ket = await goiBridge('CapNhatTrangThaiLichHen', JSON.stringify(payload));
+                if (!ket.success) {
+                    const el = document.getElementById('ttError');
+                    el.textContent = ket.message || 'Không thể cập nhật trạng thái.';
+                    el.classList.add('show');
+                    return;
+                }
+                showToast('Đã cập nhật trạng thái lịch hẹn.', false);
+                dongModalTrangThai();
+                timKiem();
+            } catch (e) {
+                const el = document.getElementById('ttError');
+                el.textContent = e.message;
+                el.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu trạng thái';
+            }
+        }
+
+        function dongModalTrangThai() {
+            document.getElementById('modalTrangThai').classList.remove('show');
+            _lichHenDangXemId = null;
+        }
+
+        /* ================= MODAL XÓA ================= */
+        let _dangXoaId = null;
+
+        function moModalXoa(id, ten) {
+            _dangXoaId = id;
+            document.getElementById('xoaTenLichHen').textContent = ten || '';
+            document.getElementById('modalXoa').classList.add('show');
+        }
+
+        function dongModalXoa() {
+            document.getElementById('modalXoa').classList.remove('show');
+            _dangXoaId = null;
+        }
+
+        async function xoaLichHenXacNhan() {
+            if (_dangXoaId === null) return;
+            const btn = document.getElementById('btnXacNhanXoa');
+            btn.disabled = true;
+            btn.textContent = 'Đang xóa...';
+            try {
+                const ket = await goiBridge('XoaLichHen', _dangXoaId);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể xóa lịch hẹn.');
+                } else {
+                    showToast('Đã xóa lịch hẹn.', false);
+                    timKiem();
+                }
+            } catch (err) {
+                showToast('Lỗi: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xóa';
+                dongModalXoa();
+            }
+        }
+
+        /* ================= INIT ================= */
+        renderSidebar();
+        (function () {
+            const params = new URLSearchParams(location.search);
+            const q = params.get('q');
+            if (q) document.getElementById('lh-search').value = q;
+            loadLichHen(q || '', '', '', '');
+            const khid = Number(params.get('khachHangId') || 0);
+            if (khid) moModalThemChoKhachHang(khid);
+            // BUGFIX (lead-gate): mở sẵn modal tạo lịch hẹn cho Lead khi có ?leadId= trên URL.
+            const lid = Number(params.get('leadId') || 0);
+            if (lid) moModalThemChoLead(lid, params.get('leadTen') || '', params.get('leadSdt') || '');
+        })();
+    </script>
+    <script src="creation-wizard.js"></script>
+</body>
+</html>

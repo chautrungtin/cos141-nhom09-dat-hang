@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Khách hàng 360°</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .kh360-head {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .kh360-head h2 { margin: 0 0 4px; font-size: 19px; font-weight: 700; }
+        .kh360-head .meta { color: var(--text-mute); font-size: 13.5px; display: flex; gap: 18px; flex-wrap: wrap; }
+
+        /* ===== Quy trình nghiệp vụ xuyên suốt (7 bước) ===== */
+        .flow-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 22px 24px;
+            margin-bottom: 22px;
+        }
+
+        .flow-card h3 { margin: 0 0 18px; font-size: 15.5px; font-weight: 700; }
+
+        .flow-steps {
+            display: flex;
+            align-items: stretch;
+            gap: 0;
+            overflow-x: auto;
+        }
+
+        .flow-step {
+            flex: 1 1 0;
+            min-width: 128px;
+            background: #f4f6fb;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 10px;
+            text-align: center;
+            position: relative;
+        }
+
+        .flow-step .num { font-size: 11px; font-weight: 700; color: var(--blue); margin-bottom: 6px; }
+        .flow-step .lbl { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+        .flow-step.done { background: var(--blue-soft); border-color: var(--blue); }
+        .flow-step.done .num { color: var(--blue); }
+        /* Trước đây dùng opacity:.55 khiến cả ô mờ hẳn đi, nhìn như phần tử bị vô hiệu hoá/lỗi
+           chứ không rõ là "giai đoạn này chưa có dữ liệu". Đổi sang viền đứt nét + chữ xám,
+           giữ nguyên độ rõ (không mờ), để phân biệt rõ với ô "đã có dữ liệu" mà không tạo cảm
+           giác bị hỏng/không bấm được — ô này vẫn bấm mở module được bình thường.*/
+        .flow-step.empty { background: #fff; border-style: dashed; border-color: #d4dbe6; }
+        .flow-step.empty .num { color: #9aa7b8; }
+        .flow-step.empty .lbl { color: #7c8aa0; }
+        .flow-legend { display: flex; gap: 18px; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+        .flow-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .flow-legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+        .flow-legend i.done { background: var(--blue-soft); border: 1px solid var(--blue); }
+        .flow-legend i.empty { background: #fff; border: 1px dashed #d4dbe6; }
+
+        .flow-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            color: var(--text-mute);
+            font-size: 16px;
+            flex: 0 0 auto;
+        }
+
+        /* ===== 4 nhóm module (giống khung DACS) ===== */
+        .grp-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .grp-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 16px 16px 8px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .grp-card h4 {
+            margin: 0 0 12px;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: var(--blue);
+        }
+
+        .grp-item {
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .grp-item .line1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 600; }
+        .grp-item .line2 { color: var(--text-mute); font-size: 12px; margin-top: 3px; }
+        .grp-item .open-link {
+            font-size: 11.5px; color: var(--blue); cursor: pointer; font-weight: 600; white-space: nowrap;
+        }
+        .grp-item .open-link:hover { text-decoration: underline; }
+
+        .grp-empty { color: var(--text-mute); font-size: 12.5px; padding: 8px 2px 14px; }
+
+        @media (max-width: 1100px) {
+            .grp-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Khách hàng 360°</div>
+</div>
+
+            <div class="kh360-head">
+                <div>
+                    <h2 id="kh-ten">—</h2>
+                    <div class="meta">
+                        <span>📞 <span id="kh-sdt">—</span></span>
+                        <span>✉️ <span id="kh-email">—</span></span>
+                        <span>🎂 <span id="kh-ngaysinh">—</span></span>
+                        <span>🏠 <span id="kh-diachi">—</span></span>
+                    </div>
+                </div>
+                <button class="btn btn-outline" onclick="location.href='khachhang.html'">← Quay lại danh sách</button>
+                <button class="btn btn-primary" id="btn-tao-ho-so">+ Tạo hồ sơ yêu cầu</button>
+                <button class="btn btn-outline" id="btn-tao-lich-hen">+ Lịch hẹn</button>
+                <button class="btn btn-outline" id="btn-tao-bao-gia">+ Báo giá</button>
+            </div>
+
+            <div class="flow-card">
+                <h3>Quy trình nghiệp vụ xuyên suốt của khách hàng này</h3>
+                <p class="muted" style="margin:-10px 0 16px;font-size:12.5px">Đây là 7 giai đoạn <b>trong vòng đời khách hàng</b> (Lead → Chăm sóc → Bán hàng → Hồ sơ → Hợp đồng → Vận hành → Dịch vụ), khác với "7 bước" bên trong 1 hồ sơ yêu cầu cụ thể (Khách hàng & các bên → ... → Rà soát & Nộp). Trang này chỉ để <b>xem tổng quan</b> — mọi việc thêm/sửa dữ liệu thực hiện ở đúng module bên dưới (bấm để mở).</p>
+                <div class="flow-steps" id="flow-steps"></div>
+                <div class="flow-legend">
+                    <span><i class="done"></i> Đã có dữ liệu — bấm để mở</span>
+                    <span><i class="empty"></i> Chưa có dữ liệu ở giai đoạn này</span>
+                </div>
+            </div>
+
+            <div class="grp-grid" id="grp-grid"></div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        // BUGFIX (XSS): trang này trước đây là file DUY NHẤT trong toàn bộ ứng dụng không có
+        // hàm escapeHtml (mọi trang khác đều có) — mọi dữ liệu (tên sản phẩm, tiêu đề dịch vụ,
+        // tên khách hàng, nguồn lead...) được chèn thẳng vào innerHTML không qua escape, cộng
+        // thêm phần onclick="moTrang('...','${value.replace(/'/g,"")}')" chỉ lọc dấu nháy đơn
+        // chứ không lọc dấu " hay < — dữ liệu chứa ví dụ `"><img src=x onerror=...>` sẽ chạy
+        // ngay khi ai đó mở trang 360° của khách hàng này (stored XSS). Thêm escapeHtml dùng
+        // chung như các trang khác, và bỏ hẳn kiểu onclick nhúng chuỗi thô (xem veCacNhom()).
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        // Mở trang module tương ứng kèm từ khoá tìm kiếm (mã/tên), để không phải tự gõ lại tìm kiếm.
+        function moTrang(trang, tuKhoa) {
+            location.href = trang + (tuKhoa ? '?q=' + encodeURIComponent(tuKhoa) : '');
+        }
+
+        // BUGFIX (XSS): xử lý click cho toàn bộ nút "Mở ›" trong #grp-grid bằng 1 listener uỷ
+        // quyền duy nhất, đọc trang/từ khoá từ data-page/data-query (được escapeHtml khi render
+        // ở veCacNhom()) — thay cho onclick="moTrang('...','...')" nhúng chuỗi thô cũ. Gắn 1 lần
+        // ở #grp-grid (phần tử cha cố định) nên vẫn hoạt động dù nội dung bên trong bị vẽ lại
+        // nhiều lần qua innerHTML.
+        document.getElementById('grp-grid').addEventListener('click', (e) => {
+            const el = e.target.closest('.open-link');
+            if (!el) return;
+            moTrang(el.dataset.page, el.dataset.query || '');
+        });
+
+        /* ================= TẢI HÀNH TRÌNH 360° ================= */
+        const khachHangId = Number(new URLSearchParams(location.search).get('id') || 0);
+        let hanhTrinh = null;
+
+        // Yêu cầu: click "Tạo hồ sơ" ở đây phải mở màn Hồ sơ yêu cầu (index.html) với dữ liệu
+        // khách hàng đã có sẵn (họ tên, SĐT, email...) thay vì mở 1 form trắng bắt gõ lại từ đầu.
+        document.getElementById('btn-tao-ho-so').onclick = () => {
+            if (!khachHangId) { showToast('Thiếu mã khách hàng.'); return; }
+            location.href = 'index.html?khachHangId=' + khachHangId;
+        };
+        // 2/4/7: cùng cơ chế như "+ Tạo hồ sơ yêu cầu" — mở trang tương ứng kèm khachHangId để
+        // lịch hẹn/báo giá tạo ra liên kết đúng về khách hàng này, không còn bị "mồ côi" khiến
+        // bước "Chăm sóc & lịch hẹn"/"FNA & báo giá" ở quy trình phía trên luôn hiện trống.
+        document.getElementById('btn-tao-lich-hen').onclick = () => {
+            if (!khachHangId) { showToast('Thiếu mã khách hàng.'); return; }
+            location.href = 'lichhen.html?khachHangId=' + khachHangId;
+        };
+        document.getElementById('btn-tao-bao-gia').onclick = () => {
+            if (!khachHangId) { showToast('Thiếu mã khách hàng.'); return; }
+            location.href = 'baogia.html?khachHangId=' + khachHangId;
+        };
+
+        async function taiHanhTrinh() {
+            if (!khachHangId) {
+                showToast('Thiếu mã khách hàng.');
+                return;
+            }
+            try {
+                hanhTrinh = await goiBridge('LayHanhTrinh360', khachHangId);
+                if (hanhTrinh && hanhTrinh.error) {
+                    showToast(hanhTrinh.error);
+                    return;
+                }
+                veThongTinKhachHang();
+                veQuyTrinh();
+                veCacNhom();
+            } catch (e) {
+                showToast('Không tải được dữ liệu: ' + e.message);
+            }
+        }
+
+        function veThongTinKhachHang() {
+            const kh = hanhTrinh.khachhang || {};
+            document.getElementById('kh-ten').textContent = kh.ten || '(chưa có tên)';
+            document.getElementById('kh-sdt').textContent = kh.sdt || '—';
+            document.getElementById('kh-email').textContent = kh.email || '—';
+            document.getElementById('kh-ngaysinh').textContent = kh.ngaysinh || '—';
+            document.getElementById('kh-diachi').textContent = kh.diachi || '—';
+        }
+
+        /* ================= 7 BƯỚC QUY TRÌNH XUYÊN SUỐT ================= */
+        function veQuyTrinh() {
+            const kh = hanhTrinh.khachhang || {};
+            const buoc = [
+                { nhan: 'Lead', coDuLieu: (hanhTrinh.lead || []).length > 0, trang: 'leads.html' },
+                { nhan: 'Chăm sóc & lịch hẹn', coDuLieu: (hanhTrinh.lichhen || []).length > 0, trang: 'lichhen.html', khid: true },
+                { nhan: 'Khách hàng', coDuLieu: true, trang: null },
+                { nhan: 'FNA & báo giá', coDuLieu: (hanhTrinh.fna || []).length > 0 || (hanhTrinh.baogia || []).length > 0, trang: 'baogia.html', khid: true },
+                { nhan: 'Hồ sơ yêu cầu', coDuLieu: (hanhTrinh.hoso || []).length > 0, trang: 'index.html', khid: true },
+                { nhan: 'Hợp đồng', coDuLieu: (hanhTrinh.hopdong || []).length > 0, trang: 'hopdong.html' },
+                { nhan: 'Dịch vụ sau bán hàng', coDuLieu: (hanhTrinh.dichvu || []).length > 0, trang: 'dichvusaubanhang.html' },
+            ];
+
+            const el = document.getElementById('flow-steps');
+            el.innerHTML = '';
+            buoc.forEach((b, i) => {
+                const stt = String(i + 1).padStart(2, '0');
+                const div = document.createElement('div');
+                div.className = 'flow-step ' + (b.coDuLieu ? 'done' : 'empty');
+                div.innerHTML = `<div class="num">${stt}</div><div class="lbl">${b.nhan}</div>`;
+                // Bước nào có trang module tương ứng thì bấm mở luôn trang đó (kèm mã khách
+                // hàng nếu module hỗ trợ tự điền — xem lichhen.html/baogia.html/index.html;
+                // các module còn lại thì mở kèm từ khoá tìm theo tên khách hàng) — trước đây
+                // các ô này chỉ để xem, không bấm được, khiến "mờ" trông như bị vô hiệu hoá.
+                if (b.trang) {
+                    div.style.cursor = 'pointer';
+                    div.title = (b.coDuLieu ? 'Xem' : 'Tạo mới') + ' ở "' + b.nhan + '"';
+                    div.onclick = () => {
+                        const qs = b.khid ? ('?khachHangId=' + khachHangId)
+                            : (kh.ten ? ('?q=' + encodeURIComponent(kh.ten)) : '');
+                        location.href = b.trang + qs;
+                    };
+                }
+                el.appendChild(div);
+                if (i < buoc.length - 1) {
+                    const arrow = document.createElement('div');
+                    arrow.className = 'flow-arrow';
+                    arrow.textContent = '→';
+                    el.appendChild(arrow);
+                }
+            });
+        }
+
+        /* ================= 4 NHÓM MODULE ================= */
+        function dongMuc(html) {
+            return html || `<div class="grp-empty">Chưa có dữ liệu.</div>`;
+        }
+
+        function veCacNhom() {
+            const lead = hanhTrinh.lead || [];
+            const lichHen = hanhTrinh.lichhen || [];
+            const fna = hanhTrinh.fna || [];
+            const baoGia = hanhTrinh.baogia || [];
+            const hoSo = hanhTrinh.hoso || [];
+            const hopDong = hanhTrinh.hopdong || [];
+            const dichVu = hanhTrinh.dichvu || [];
+
+            // BUGFIX (XSS): dùng escapeHtml() cho MỌI văn bản hiển thị, và thay vì nhúng
+            // trực tiếp chuỗi tìm kiếm vào bên trong onclick="moTrang('...','...')" (chỉ lọc
+            // dấu nháy đơn, không an toàn), đưa giá trị đó vào thuộc tính data-query (đã
+            // escapeHtml chuẩn cho ngữ cảnh thuộc tính HTML) rồi đọc lại ở trình xử lý sự kiện
+            // uỷ quyền (xem addEventListener('click', ...) bên dưới) — không còn chỗ nào để
+            // dữ liệu người dùng phá vỡ cấu trúc HTML/JS.
+            const openLink = (page, query, label) =>
+                `<span class="open-link" data-page="${escapeHtml(page)}" data-query="${escapeHtml(query || '')}">${label || 'Mở ›'}</span>`;
+
+            const nhom1 = lead.map(l => `
+                <div class="grp-item">
+                    <div class="line1"><span>${escapeHtml(l.hoten || '(không tên)')}</span>
+                        ${openLink('leads.html', l.sdt || l.hoten || '')}</div>
+                    <div class="line2">${escapeHtml(l.nguonlead || '')} · ${escapeHtml(l.trangthai || '')}</div>
+                </div>`).join('')
+                + lichHen.map(l => `
+                <div class="grp-item">
+                    <div class="line1"><span>📅 ${escapeHtml(l.tieude || '(lịch hẹn)')}</span>
+                        ${openLink('lichhen.html', '')}</div>
+                    <div class="line2">${escapeHtml(l.ngayhen || '')} ${escapeHtml(l.giohen || '')} · ${escapeHtml(l.trangthai || '')}</div>
+                </div>`).join('');
+
+            const nhom2 = fna.map(f => `
+                <div class="grp-item">
+                    <div class="line1"><span>🧮 ${escapeHtml(f.mafna || 'FNA')}</span>
+                        ${openLink('fna.html', f.mafna || '')}</div>
+                    <div class="line2">Thu nhập: ${escapeHtml(f.thunhap || '—')} · Chi tiêu: ${escapeHtml(f.chitieu || '—')}</div>
+                </div>`).join('')
+                + baoGia.map(b => `
+                <div class="grp-item">
+                    <div class="line1"><span>💰 ${escapeHtml(b.mabaogia || 'Báo giá')}</span>
+                        ${openLink('baogia.html', b.mabaogia || '')}</div>
+                    <div class="line2">${escapeHtml(b.tensanpham || '')} — ${escapeHtml(b.tengoi || '')} · ${escapeHtml(b.trangthai || '')}</div>
+                </div>`).join('');
+
+            const nhom3 = hoSo.map(h => `
+                <div class="grp-item">
+                    <div class="line1"><span>📝 ${escapeHtml(h.mahoso)}</span>
+                        ${openLink('hosoxuly.html', h.mahoso || '')}</div>
+                    <div class="line2">${escapeHtml(h.sanpham || '')} — ${escapeHtml(h.plan || '')} · <b>${escapeHtml(h.trangthai || '')}</b></div>
+                </div>`).join('')
+                + hopDong.map(h => `
+                <div class="grp-item">
+                    <div class="line1"><span>📄 ${escapeHtml(h.mahopdong)}</span>
+                        ${openLink('hopdong.html', h.mahopdong || '')}</div>
+                    <div class="line2">${escapeHtml(h.tensanpham || '')} — ${escapeHtml(h.tengoi || '')} · <b>${escapeHtml(h.trangthai || '')}</b>${h.mahoso ? ' · từ hồ sơ ' + escapeHtml(h.mahoso) : ''}</div>
+                </div>`).join('');
+
+            const nhom4 = dichVu.map(d => `
+                <div class="grp-item">
+                    <div class="line1"><span>🛎️ ${escapeHtml(d.loaiyeucau || 'Yêu cầu dịch vụ')}</span>
+                        ${openLink('dichvusaubanhang.html', d.tieude || '')}</div>
+                    <div class="line2">${escapeHtml(d.tieude || '')} · ${escapeHtml(d.trangthai || '')}</div>
+                </div>`).join('');
+
+            document.getElementById('grp-grid').innerHTML = `
+                <div class="grp-card">
+                    <h4>Quan hệ khách hàng</h4>
+                    ${dongMuc(nhom1)}
+                </div>
+                <div class="grp-card">
+                    <h4>Tư vấn và bán hàng</h4>
+                    ${dongMuc(nhom2)}
+                </div>
+                <div class="grp-card">
+                    <h4>Hồ sơ và hợp đồng</h4>
+                    ${dongMuc(nhom3)}
+                </div>
+                <div class="grp-card">
+                    <h4>Vận hành</h4>
+                    ${dongMuc(nhom4)}
+                </div>`;
+        }
+
+        renderSidebar();
+        taiHanhTrinh();
+    </script>
+</body>
+</html>

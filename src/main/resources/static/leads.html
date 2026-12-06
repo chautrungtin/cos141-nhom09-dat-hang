@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Leads</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .list-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 22px 24px;
+        }
+
+        .list-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+            .list-head h2 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--text-mute);
+            padding: 30px 12px;
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .search-row select {
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13.5px;
+            background: #fff;
+            min-width: 170px;
+        }
+
+        /* Pill trạng thái Lead */
+        .lead-pill {
+            font-size: 11.5px;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .lead-pill.moi {
+                background: var(--blue-soft);
+                color: var(--blue);
+            }
+
+            .lead-pill.lienhe {
+                background: #fff8e6;
+                color: #a5760a;
+            }
+
+            .lead-pill.hen {
+                background: #eefaf1;
+                color: #16a34a;
+            }
+
+            .lead-pill.tiemnang {
+                background: #fdf1e7;
+                color: #c2660a;
+            }
+
+            .lead-pill.chuyendoi {
+                background: #e8f8ee;
+                color: #16a34a;
+            }
+
+            .lead-pill.khong {
+                background: #fdeaea;
+                color: #c0392b;
+            }
+
+        /* MODAL dùng chung */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,27,61,0.45);
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .modal-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 40px rgba(15,27,61,0.22);
+            width: 460px;
+            max-width: 92vw;
+            padding: 24px 26px 20px 26px;
+            max-height: 86vh;
+            overflow-y: auto;
+        }
+
+            .modal-card h3 {
+                margin: 0 0 18px 0;
+                font-size: 16px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 6px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .modal-confirm p {
+            font-size: 13.5px;
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0 0 4px 0;
+        }
+
+        .field-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-error.show {
+                display: block;
+            }
+
+        /* Lịch sử chăm sóc */
+        .history-list {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            max-height: 220px;
+            overflow-y: auto;
+            margin-bottom: 14px;
+        }
+
+        .history-item {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12.5px;
+        }
+
+            .history-item:last-child {
+                border-bottom: none;
+            }
+
+            .history-item .h-noidung {
+                color: var(--text);
+                margin-bottom: 3px;
+            }
+
+            .history-item .h-meta {
+                color: var(--text-mute);
+                font-size: 11.5px;
+            }
+
+        .history-empty {
+            padding: 20px;
+            text-align: center;
+            color: var(--text-mute);
+            font-size: 12.5px;
+        }
+    </style>
+    <link rel="stylesheet" href="creation-wizard.css">
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Leads</div>
+</div>
+
+            <div class="list-card">
+                <div class="list-head">
+                    <h2>Danh sách Leads</h2>
+                    <button class="btn btn-primary btn-sm" onclick="moModalThem()">+ Thêm Lead</button>
+                </div>
+
+                <div class="search-row">
+                    <input type="text" id="lead-search" placeholder="Tìm theo tên hoặc số điện thoại..." onkeydown="if(event.key==='Enter') timKiem()">
+                    <select id="lead-loctt" onchange="timKiem()">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="Mới">Mới</option>
+                        <option value="Đang liên hệ">Đang liên hệ</option>
+                        <option value="Đã hẹn tư vấn">Đã hẹn tư vấn</option>
+                        <option value="Tiềm năng cao">Tiềm năng cao</option>
+                        <option value="Đã chuyển đổi">Đã chuyển đổi</option>
+                        <option value="Không tiềm năng">Không tiềm năng</option>
+                    </select>
+                    <button class="btn btn-outline" onclick="timKiem()">🔍 Tìm kiếm</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Họ và tên</th>
+                                <th>SĐT</th>
+                                <th>Nguồn</th>
+                                <th>Trạng thái</th>
+                                <th>Người phụ trách</th>
+                                <th>Ngày tạo</th>
+                                <th style="width:230px">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lead-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL THÊM / SỬA LEAD -->
+    <div class="modal-overlay" id="modalForm">
+        <div class="modal-card">
+            <h3 id="modalFormTitle">Thêm Lead mới</h3>
+            <div id="formError" class="field-error"></div>
+            <form id="formLead" onsubmit="return luuLead(event)">
+                <input type="hidden" id="f-id">
+                <div class="field" data-step="1">
+                    <label>Họ và tên <span class="req">*</span></label>
+                    <input type="text" id="f-hoten" required>
+                </div>
+                <div class="grid" data-step="1">
+                    <div class="field">
+                        <label>Số điện thoại</label>
+                        <input type="text" id="f-sdt" data-only-so="dienthoai" maxlength="11">
+                    </div>
+                    <div class="field">
+                        <label>Email</label>
+                        <input type="email" id="f-email">
+                    </div>
+                </div>
+                <div class="grid" data-step="2">
+                    <div class="field">
+                        <label>Nguồn Lead</label>
+                        <select id="f-nguon">
+                            <option value="">-- Chọn nguồn --</option>
+                            <option value="Facebook">Facebook</option>
+                            <option value="Zalo">Zalo</option>
+                            <option value="Website">Website</option>
+                            <option value="Giới thiệu">Giới thiệu</option>
+                            <option value="Gọi ngẫu nhiên">Gọi ngẫu nhiên</option>
+                            <option value="Khác">Khác</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Người phụ trách</label>
+                        <input type="text" id="f-nguoiphutrach" placeholder="Tên tư vấn viên">
+                    </div>
+                </div>
+                <div class="field" data-step="3">
+                    <label>Ghi chú</label>
+                    <textarea id="f-ghichu" rows="3"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalThem()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnLuuLead">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL LỊCH SỬ CHĂM SÓC -->
+    <div class="modal-overlay" id="modalLichSu">
+        <div class="modal-card">
+            <h3>Lịch sử chăm sóc — <span id="lichSuTenLead"></span></h3>
+
+            <div class="field">
+                <label>Trạng thái hiện tại</label>
+                <select id="lichSuTrangThai">
+                    <option value="Mới">Mới</option>
+                    <option value="Đang liên hệ">Đang liên hệ</option>
+                    <option value="Đã hẹn tư vấn">Đã hẹn tư vấn</option>
+                    <option value="Tiềm năng cao">Tiềm năng cao</option>
+                    <option value="Không tiềm năng">Không tiềm năng</option>
+                </select>
+            </div>
+            <div class="field">
+                <label>Ghi chú hành động (tuỳ chọn)</label>
+                <textarea id="lichSuGhiChu" rows="2" placeholder="VD: Đã gọi điện, khách hẹn tuần sau..."></textarea>
+            </div>
+            <div class="modal-actions" style="border-top:none; padding-top:0; margin-bottom:16px;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnCapNhatTT" onclick="capNhatTrangThai()">Cập nhật trạng thái</button>
+            </div>
+
+            <h3 style="font-size:13.5px;">Nhật ký</h3>
+            <div class="history-list" id="lichSuList"></div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalLichSu()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WIZARD CHUYỂN ĐỔI LEAD → KHÁCH HÀNG (xuyên suốt Chăm sóc → Lịch hẹn → Chuyển đổi,
+         cùng khung giao diện creation-wizard.css như wizard "Tạo hồ sơ yêu cầu") -->
+    <div class="creation-wizard-overlay" id="cwLead" style="display:none">
+        <div class="creation-wizard" style="--cw-count:3">
+            <div class="cw-header">
+                <div>
+                    <div class="cw-eyebrow">LEAD → KHÁCH HÀNG</div>
+                    <h2 class="cw-title">Chuyển đổi <span id="cwLeadTen">Lead</span> thành khách hàng</h2>
+                    <p class="cw-desc">Đi lần lượt qua 3 bước: ghi nhận chăm sóc, đặt &amp; hoàn thành lịch hẹn tư vấn, rồi chuyển đổi — không cần rời trang này.</p>
+                </div>
+                <button type="button" class="cw-close" onclick="dongWizardChuyenDoi()">×</button>
+            </div>
+
+            <div class="cw-stepper" id="cwLeadStepper"></div>
+            <div class="cw-validation" id="cwLeadValidation"></div>
+
+            <div class="cw-body">
+                <div class="cw-content" id="cwLeadContent"></div>
+                <div class="cw-side">
+                    <div class="cw-progress-title">Tiến trình</div>
+                    <div class="cw-progress"><span id="cwLeadProgressBar" style="width:33%"></span></div>
+                    <span class="cw-progress-text" id="cwLeadProgressText">Bước 1/3</span>
+                    <div class="cw-checklist" id="cwLeadChecklist"></div>
+                </div>
+            </div>
+
+            <div class="cw-footer">
+                <div><button type="button" class="btn btn-outline cw-prev" id="cwLeadPrev" onclick="cwLeadLui()">← Quay lại</button></div>
+                <div>
+                    <span class="cw-save" id="cwLeadSaveHint"></span>
+                    <button type="button" class="btn btn-primary cw-next" id="cwLeadNext" onclick="cwLeadTiep()">Tiếp theo →</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN XÓA -->
+    <div class="modal-overlay" id="modalXoa">
+        <div class="modal-card modal-confirm">
+            <h3>Xóa Lead?</h3>
+            <p>Bạn có chắc muốn xóa Lead <b id="xoaTenLead"></b>? Hành động này không thể hoàn tác.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalXoa()">Hủy</button>
+                <button type="button" class="btn btn-primary" id="btnXacNhanXoa" style="background:#e0424a" onclick="xoaLeadXacNhan()">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function formatNgay(iso) {
+            if (!iso) return '';
+            const p = (iso.split(' ')[0] || '').split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function pillClass(trangThai) {
+            switch (trangThai) {
+                case 'Mới': return 'moi';
+                case 'Đang liên hệ': return 'lienhe';
+                case 'Đã hẹn tư vấn': return 'hen';
+                case 'Tiềm năng cao': return 'tiemnang';
+                case 'Đã chuyển đổi': return 'chuyendoi';
+                case 'Không tiềm năng': return 'khong';
+                default: return 'moi';
+            }
+        }
+
+        /* ================= DANH SÁCH / TÌM KIẾM ================= */
+        let leadList = [];
+
+        async function loadLead(tuKhoa, trangThai) {
+            try {
+                leadList = await goiBridge('LayDanhSachLead', tuKhoa || '', trangThai || '');
+                renderTable(leadList);
+            } catch (e) {
+                showToast('Không tải được danh sách Lead: ' + e.message);
+            }
+        }
+
+        function timKiem() {
+            const tuKhoa = document.getElementById('lead-search').value.trim();
+            const tt = document.getElementById('lead-loctt').value;
+            loadLead(tuKhoa, tt);
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById('lead-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Không có Lead nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(l => `
+                            <tr>
+                                <td>${escapeHtml(l.hoten)}</td>
+                                <td>${escapeHtml(l.sdt)}</td>
+                                <td>${escapeHtml(l.nguonlead)}</td>
+                                <td><span class="lead-pill ${pillClass(l.trangthai)}">${escapeHtml(l.trangthai)}</span></td>
+                                <td>${escapeHtml(l.nguoiphutrach)}</td>
+                                <td>${formatNgay(l.ngaytao)}</td>
+                                <td class="row-actions">
+                                    <button class="btn btn-outline btn-sm" onclick='moModalSua(${l.id})'>Sửa</button>
+                                    <button class="btn btn-outline btn-sm" onclick='moModalLichSu(${l.id})'>Lịch sử</button>
+                                    ${l.khachhangid ? `<button class="btn btn-primary btn-sm" onclick='location.href="index.html?khachHangId="+${l.khachhangid}' title="Tạo hồ sơ yêu cầu bảo hiểm, tự điền sẵn thông tin khách hàng">+ Hồ sơ</button>` : `<button class="btn btn-outline btn-sm" onclick='moWizardChuyenDoi(${l.id})'>Chuyển đổi</button>`}
+                                    <button class="btn btn-outline btn-sm" onclick='moModalXoa(${l.id}, ${JSON.stringify(l.hoten)})'>Xóa</button>
+                                </td>
+                            </tr>`).join('');
+        }
+
+        /* ================= MODAL THÊM / SỬA ================= */
+        function moModalThem() {
+            document.getElementById('modalFormTitle').textContent = 'Thêm Lead mới';
+            document.getElementById('formLead').reset();
+            document.getElementById('f-id').value = '';
+            anLoiForm();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        function moModalSua(id) {
+            const l = leadList.find(x => x.id === id);
+            if (!l) return;
+            document.getElementById('modalFormTitle').textContent = 'Sửa thông tin Lead';
+            document.getElementById('f-id').value = l.id;
+            document.getElementById('f-hoten').value = l.hoten || '';
+            document.getElementById('f-sdt').value = l.sdt || '';
+            document.getElementById('f-email').value = l.email || '';
+            document.getElementById('f-nguon').value = l.nguonlead || '';
+            document.getElementById('f-nguoiphutrach').value = l.nguoiphutrach || '';
+            document.getElementById('f-ghichu').value = l.ghichu || '';
+            anLoiForm();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        function dongModalThem() {
+            document.getElementById('modalForm').classList.remove('show');
+        }
+
+        function hienLoiForm(msg) {
+            const el = document.getElementById('formError');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+        function anLoiForm() {
+            document.getElementById('formError').classList.remove('show');
+        }
+
+        async function luuLead(e) {
+            e.preventDefault();
+            anLoiForm();
+
+            const id = document.getElementById('f-id').value;
+            const payload = {
+                hoten: document.getElementById('f-hoten').value.trim(),
+                sdt: document.getElementById('f-sdt').value.trim(),
+                email: document.getElementById('f-email').value.trim(),
+                nguonlead: document.getElementById('f-nguon').value,
+                nguoiphutrach: document.getElementById('f-nguoiphutrach').value.trim(),
+                ghichu: document.getElementById('f-ghichu').value.trim(),
+            };
+
+            if (!payload.hoten) {
+                hienLoiForm('Vui lòng nhập họ và tên.');
+                return false;
+            }
+
+            const btn = document.getElementById('btnLuuLead');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                let ket;
+                if (id) {
+                    payload.id = Number(id);
+                    ket = await goiBridge('CapNhatLead', JSON.stringify(payload));
+                } else {
+                    ket = await goiBridge('ThemLead', JSON.stringify(payload));
+                }
+
+                if (!ket.success) {
+                    hienLoiForm(ket.message || 'Không thể lưu Lead.');
+                    return false;
+                }
+
+                dongModalThem();
+                showToast(id ? 'Đã cập nhật Lead.' : 'Đã thêm Lead mới.', false);
+                timKiem();
+            } catch (err) {
+                hienLoiForm(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu';
+            }
+            return false;
+        }
+
+        /* ================= MODAL LỊCH SỬ CHĂM SÓC ================= */
+        let _leadDangXemId = null;
+
+        async function moModalLichSu(id) {
+            const l = leadList.find(x => x.id === id);
+            if (!l) return;
+            _leadDangXemId = id;
+            document.getElementById('lichSuTenLead').textContent = l.hoten || '';
+            document.getElementById('lichSuTrangThai').value = l.trangthai || 'Mới';
+            document.getElementById('lichSuGhiChu').value = '';
+            document.getElementById('modalLichSu').classList.add('show');
+            await taiLichSu(id);
+        }
+
+        async function taiLichSu(id) {
+            const list = document.getElementById('lichSuList');
+            list.innerHTML = '<div class="history-empty">Đang tải...</div>';
+            try {
+                const lichSu = await goiBridge('LayLichSuLead', id);
+                if (!lichSu || lichSu.length === 0) {
+                    list.innerHTML = '<div class="history-empty">Chưa có lịch sử chăm sóc.</div>';
+                    return;
+                }
+                list.innerHTML = lichSu.map(h => `
+                                <div class="history-item">
+                                    <div class="h-noidung">${escapeHtml(h.noidung)}</div>
+                                    <div class="h-meta">${escapeHtml(h.nguoithuchien || 'Hệ thống')} • ${formatNgay(h.thoigian)} ${(h.thoigian || '').split(' ')[1] || ''}</div>
+                                </div>`).join('');
+            } catch (e) {
+                list.innerHTML = '<div class="history-empty">Không tải được lịch sử.</div>';
+            }
+        }
+
+        async function capNhatTrangThai() {
+            if (_leadDangXemId === null) return;
+            const btn = document.getElementById('btnCapNhatTT');
+            btn.disabled = true;
+            btn.textContent = 'Đang cập nhật...';
+            try {
+                const payload = {
+                    id: _leadDangXemId,
+                    trangthai: document.getElementById('lichSuTrangThai').value,
+                    ghichu: document.getElementById('lichSuGhiChu').value.trim(),
+                    // Người thực hiện do server tự lấy từ phiên đăng nhập (PhienDangNhap.HoTen),
+                    // không gửi từ đây nữa để tránh ghi sai/giả tên người thao tác.
+                };
+                const ket = await goiBridge('CapNhatTrangThaiLead', JSON.stringify(payload));
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể cập nhật trạng thái.');
+                    return;
+                }
+                showToast('Đã cập nhật trạng thái Lead.', false);
+                document.getElementById('lichSuGhiChu').value = '';
+                await taiLichSu(_leadDangXemId);
+                timKiem();
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Cập nhật trạng thái';
+            }
+        }
+
+        function dongModalLichSu() {
+            document.getElementById('modalLichSu').classList.remove('show');
+            _leadDangXemId = null;
+        }
+
+        /* ================= WIZARD CHUYỂN ĐỔI LEAD → KHÁCH HÀNG =================
+           Thay cho cách cũ (bấm "+ Lịch hẹn" rồi nhảy sang lichhen.html, sau đó tự quay lại
+           bấm "Chuyển đổi") — giờ đi xuyên suốt Chăm sóc → Lịch hẹn tư vấn → Chuyển đổi trong
+           CÙNG 1 wizard ngay tại trang này, đúng phong cách wizard "Tạo hồ sơ yêu cầu"
+           (cùng dùng creation-wizard.css: cw-header/cw-stepper/cw-body/cw-side/cw-footer).
+           Khác với wizard "Tạo mới" (chỉ gom field của 1 form rồi lưu 1 lần), wizard này thực
+           hiện HÀNH ĐỘNG THẬT ở từng bước (ghi chăm sóc, tạo/hoàn thành lịch hẹn) nên viết
+           riêng, không dùng chung engine creation-wizard.js. */
+        const CW_LEAD_STEPS = ['Chăm sóc', 'Lịch hẹn tư vấn', 'Rà soát & chuyển đổi'];
+        // BUGFIX (UX): phải khớp NGUYÊN VĂN với Database.Lead.cs -> ChuyenTrangThaiHopLeLead.
+        // Trước đây dropdown "Trạng thái hiện tại" ở Bước 1 cho chọn tự do cả 5 trạng thái,
+        // nên chọn nhảy cóc (VD: "Mới" -> "Tiềm năng cao") sẽ bị server chặn với thông báo lỗi
+        // khó hiểu (đúng luật, nhưng UI không nên cho chọn cái mà server chắc chắn từ chối).
+        // Giờ chỉ liệt kê trạng thái hiện tại + các trạng thái kế tiếp hợp lệ từ đó.
+        const CW_LEAD_TRANG_THAI_KE_TIEP = {
+            'Mới': ['Đang liên hệ', 'Không tiềm năng'],
+            'Đang liên hệ': ['Đã hẹn tư vấn', 'Tiềm năng cao', 'Không tiềm năng'],
+            'Đã hẹn tư vấn': ['Tiềm năng cao', 'Không tiềm năng'],
+            'Tiềm năng cao': ['Đã hẹn tư vấn', 'Không tiềm năng'],
+            'Không tiềm năng': ['Đang liên hệ'],
+        };
+        let _cwLead = null; // { leadId, hoTen, sdt, step, soLanChamSoc, lichHen: [] }
+
+        async function moWizardChuyenDoi(id) {
+            const l = leadList.find(x => x.id === id);
+            if (!l) return;
+            _cwLead = { leadId: id, hoTen: l.hoten || '', sdt: l.sdt || '', step: 0, soLanChamSoc: 0, lichHen: [] };
+            document.getElementById('cwLeadTen').textContent = l.hoten || '';
+            document.getElementById('cwLead').style.display = 'flex';
+            document.body.classList.add('cw-open');
+            cwLeadHienValidation('');
+            await cwLeadTaiDuLieu();
+            cwLeadVe();
+        }
+
+        function dongWizardChuyenDoi() {
+            document.getElementById('cwLead').style.display = 'none';
+            document.body.classList.remove('cw-open');
+            _cwLead = null;
+        }
+
+        // Tải lại lịch sử chăm sóc + lịch hẹn của Lead (dùng lại sau mỗi hành động để 2 con số
+        // ở khung "Tiến trình" bên phải luôn phản ánh đúng trạng thái mới nhất).
+        async function cwLeadTaiDuLieu() {
+            if (!_cwLead) return;
+            try {
+                const lichSu = await goiBridge('LayLichSuLead', _cwLead.leadId);
+                _cwLead.lichSu = Array.isArray(lichSu) ? lichSu : [];
+                _cwLead.soLanChamSoc = _cwLead.lichSu.length;
+            } catch (e) { _cwLead.lichSu = []; _cwLead.soLanChamSoc = 0; }
+            try {
+                // API lịch hẹn hiện chỉ tìm theo tên/SĐT/khoảng ngày, chưa có tham số lọc theo
+                // Lead — nên tải toàn bộ rồi lọc lại ở client theo leadid (đủ dùng vì đây là
+                // ứng dụng nội bộ, danh sách lịch hẹn không quá lớn).
+                const all = await goiBridge('LayDanhSachLichHen', '', '', '', '');
+                _cwLead.lichHen = (Array.isArray(all) ? all : []).filter(x => Number(x.leadid) === _cwLead.leadId);
+            } catch (e) { _cwLead.lichHen = []; }
+        }
+
+        function cwLeadSoLichHenHoanThanh() {
+            return (_cwLead.lichHen || []).filter(x => x.trangthai === 'Hoàn thành').length;
+        }
+
+        function cwLeadHienValidation(msg) {
+            const el = document.getElementById('cwLeadValidation');
+            el.textContent = msg || '';
+            el.classList.toggle('show', !!msg);
+        }
+
+        /* ---------- Vẽ khung wizard (stepper / nội dung bước / tiến trình) ---------- */
+        function cwLeadVe() {
+            if (!_cwLead) return;
+            const s = _cwLead;
+
+            document.getElementById('cwLeadStepper').innerHTML = CW_LEAD_STEPS.map((ten, i) => {
+                const cls = i === s.step ? 'cw-step active' : (i < s.step ? 'cw-step complete' : 'cw-step');
+                return `<button type="button" class="${cls}" onclick="cwLeadDiToiBuoc(${i})"><span>${i < s.step ? '✓' : (i + 1)}</span><b>${escapeHtml(ten)}</b></button>`;
+            }).join('');
+
+            const soHoanThanh = cwLeadSoLichHenHoanThanh();
+            document.getElementById('cwLeadChecklist').innerHTML = `
+                <div class="cw-check ${s.soLanChamSoc >= 2 ? 'done' : (s.step === 0 ? 'active' : '')}"><span>${s.soLanChamSoc >= 2 ? '✓' : '1'}</span> Đã chăm sóc (${s.soLanChamSoc} lượt)</div>
+                <div class="cw-check ${soHoanThanh >= 1 ? 'done' : (s.step === 1 ? 'active' : '')}"><span>${soHoanThanh >= 1 ? '✓' : '2'}</span> Lịch hẹn hoàn thành (${soHoanThanh})</div>
+                <div class="cw-check ${s.step === 2 ? 'active' : ''}"><span>3</span> Chuyển đổi thành khách hàng</div>`;
+            document.getElementById('cwLeadProgressBar').style.width = Math.round(((s.step + 1) / 3) * 100) + '%';
+            document.getElementById('cwLeadProgressText').textContent = 'Bước ' + (s.step + 1) + '/3';
+
+            document.getElementById('cwLeadPrev').disabled = s.step === 0;
+            document.getElementById('cwLeadNext').textContent = s.step === 2 ? 'Chuyển đổi ✓' : 'Tiếp theo →';
+
+            cwLeadVeNoiDungBuoc();
+        }
+
+        function cwLeadDiToiBuoc(i) {
+            if (!_cwLead) return;
+            _cwLead.step = i;
+            cwLeadHienValidation('');
+            cwLeadVe();
+        }
+
+        function cwLeadLui() {
+            if (!_cwLead || _cwLead.step === 0) return;
+            _cwLead.step--;
+            cwLeadHienValidation('');
+            cwLeadVe();
+        }
+
+        function cwLeadTiep() {
+            if (!_cwLead) return;
+            if (_cwLead.step < 2) {
+                _cwLead.step++;
+                cwLeadHienValidation('');
+                cwLeadVe();
+            } else {
+                cwLeadXacNhanChuyenDoi();
+            }
+        }
+
+        /* ---------- Nội dung từng bước ---------- */
+        function cwLeadVeNoiDungBuoc() {
+            const s = _cwLead;
+            const el = document.getElementById('cwLeadContent');
+            if (s.step === 0) {
+                el.innerHTML = `
+                    <div class="cw-pane">
+                        <div class="cw-pane-head"><span>BƯỚC 1/3</span><h3>Chăm sóc Lead</h3></div>
+                        <p class="cw-review-hint">Cần ít nhất 1 lần chăm sóc thực tế (ngoài ghi chú tự động lúc tạo Lead) trước khi có thể chuyển đổi.</p>
+                        <div class="cw-fields">
+                            <div class="field">
+                                <label>Trạng thái hiện tại</label>
+                                <select id="cwLeadTrangThai"></select>
+                                <div style="font-size:11.5px;color:var(--text-mute);margin-top:5px" id="cwLeadTrangThaiHint"></div>
+                            </div>
+                            <div class="field">
+                                <label>Ghi chú chăm sóc</label>
+                                <textarea id="cwLeadGhiChu" rows="2" placeholder="VD: Đã gọi điện, khách hẹn tuần sau..."></textarea>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin:12px 0 18px" onclick="cwLeadGhiNhanChamSoc()">+ Ghi nhận chăm sóc</button>
+                        <h4 style="font-size:12.5px;margin:0 0 8px">Nhật ký</h4>
+                        <div class="history-list">${(s.lichSu || []).map(h => `
+                            <div class="history-item">
+                                <div class="h-noidung">${escapeHtml(h.noidung)}</div>
+                                <div class="h-meta">${escapeHtml(h.nguoithuchien || 'Hệ thống')} • ${formatNgay(h.thoigian)} ${(h.thoigian || '').split(' ')[1] || ''}</div>
+                            </div>`).join('') || '<div class="history-empty">Chưa có lịch sử chăm sóc.</div>'}</div>
+                    </div>`;
+                const l = leadList.find(x => x.id === s.leadId);
+                const trangThaiHienTai = (l && l.trangthai) || 'Mới';
+                // Chỉ liệt kê trạng thái hiện tại (giữ nguyên, chỉ ghi chú) + các trạng thái kế
+                // tiếp thực sự hợp lệ theo đúng đồ thị chuyển trạng thái phía server — không cho
+                // chọn trạng thái mà server chắc chắn từ chối (tránh lặp lại lỗi như ảnh chụp).
+                const ketTiep = CW_LEAD_TRANG_THAI_KE_TIEP[trangThaiHienTai] || [];
+                const chonDuoc = [trangThaiHienTai, ...ketTiep];
+                const ddl = document.getElementById('cwLeadTrangThai');
+                ddl.innerHTML = chonDuoc.map(tt => `<option value="${escapeHtml(tt)}">${escapeHtml(tt)}${tt === trangThaiHienTai ? ' (giữ nguyên)' : ''}</option>`).join('');
+                ddl.value = trangThaiHienTai;
+                document.getElementById('cwLeadTrangThaiHint').textContent = ketTiep.length
+                    ? 'Từ "' + trangThaiHienTai + '" chỉ có thể chuyển sang: ' + ketTiep.join(', ') + '.'
+                    : 'Đây là trạng thái cuối, không thể chuyển tiếp (chỉ có thể ghi thêm ghi chú).';
+            } else if (s.step === 1) {
+                el.innerHTML = `
+                    <div class="cw-pane">
+                        <div class="cw-pane-head"><span>BƯỚC 2/3</span><h3>Lịch hẹn tư vấn</h3></div>
+                        <p class="cw-review-hint">Cần ít nhất 1 lịch hẹn ở trạng thái "Hoàn thành" gắn với Lead này.</p>
+                        <div class="history-list">${(s.lichHen || []).map(l => `
+                            <div class="history-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                                <div>
+                                    <div class="h-noidung">${escapeHtml(l.tieude || '(lịch hẹn)')} <span class="lh-pill" style="font-size:10.5px;padding:2px 7px;border-radius:20px;background:${l.trangthai === 'Hoàn thành' ? '#eefaf1' : '#fff8e6'};color:${l.trangthai === 'Hoàn thành' ? '#16a34a' : '#a5760a'}">${escapeHtml(l.trangthai || '')}</span></div>
+                                    <div class="h-meta">${formatNgay(l.ngayhen)} ${escapeHtml(l.giohen || '')} · ${escapeHtml(l.diadiem || '')}</div>
+                                </div>
+                                ${l.trangthai !== 'Hoàn thành' ? `<button type="button" class="btn btn-outline btn-sm" onclick="cwLeadHoanThanhLichHen(${l.id})">Đánh dấu Hoàn thành</button>` : ''}
+                            </div>`).join('') || '<div class="history-empty">Chưa có lịch hẹn nào cho Lead này.</div>'}</div>
+                        <h4 style="font-size:12.5px;margin:16px 0 8px">+ Đặt lịch hẹn mới</h4>
+                        <div class="cw-fields">
+                            <div class="grid">
+                                <div class="field"><label>Tiêu đề</label><input type="text" id="cwLeadLhTieuDe" placeholder="VD: Tư vấn lần 1"></div>
+                                <div class="field"><label>Địa điểm</label><input type="text" id="cwLeadLhDiaDiem"></div>
+                            </div>
+                            <div class="grid">
+                                <div class="field"><label>Ngày hẹn</label><input type="date" id="cwLeadLhNgay"></div>
+                                <div class="field"><label>Giờ hẹn</label><input type="time" id="cwLeadLhGio"></div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" style="margin-top:10px" onclick="cwLeadDatLichHen()">+ Đặt lịch hẹn</button>
+                    </div>`;
+            } else {
+                const soHoanThanh = cwLeadSoLichHenHoanThanh();
+                el.innerHTML = `
+                    <div class="cw-pane">
+                        <div class="cw-pane-head"><span>BƯỚC 3/3</span><h3>Rà soát &amp; chuyển đổi</h3></div>
+                        <div class="cw-review-row"><span class="cw-review-label">Lead</span><span class="cw-review-value">${escapeHtml(s.hoTen)}</span></div>
+                        <div class="cw-review-row"><span class="cw-review-label">SĐT</span><span class="cw-review-value">${escapeHtml(s.sdt)}</span></div>
+                        <div class="cw-review-row"><span class="cw-review-label">Số lần chăm sóc</span><span class="cw-review-value">${s.soLanChamSoc}</span></div>
+                        <div class="cw-review-row"><span class="cw-review-label">Lịch hẹn hoàn thành</span><span class="cw-review-value">${soHoanThanh}</span></div>
+                        <div class="cw-fields" style="margin-top:16px">
+                            <div class="grid">
+                                <div class="field"><label>Ngày sinh</label><input type="date" id="cwLeadNgaySinh"></div>
+                                <div class="field"><label>Địa chỉ</label><input type="text" id="cwLeadDiaChi"></div>
+                            </div>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        /* ---------- Hành động trong từng bước ---------- */
+        async function cwLeadGhiNhanChamSoc() {
+            cwLeadHienValidation('');
+            const payload = {
+                id: _cwLead.leadId,
+                trangthai: document.getElementById('cwLeadTrangThai').value,
+                ghichu: document.getElementById('cwLeadGhiChu').value.trim(),
+            };
+            try {
+                const ket = await goiBridge('CapNhatTrangThaiLead', JSON.stringify(payload));
+                if (!ket.success) { cwLeadHienValidation(ket.message || 'Không thể ghi nhận chăm sóc.'); return; }
+                showToast('Đã ghi nhận chăm sóc.', false);
+                await cwLeadTaiDuLieu();
+                timKiem();
+                cwLeadVe();
+            } catch (e) { cwLeadHienValidation('Lỗi: ' + e.message); }
+        }
+
+        async function cwLeadDatLichHen() {
+            cwLeadHienValidation('');
+            const ngay = document.getElementById('cwLeadLhNgay').value;
+            if (!ngay) { cwLeadHienValidation('Vui lòng chọn ngày hẹn.'); return; }
+            const payload = {
+                tenkhachhang: _cwLead.hoTen,
+                sdtkhachhang: _cwLead.sdt,
+                leadid: _cwLead.leadId,
+                tieude: document.getElementById('cwLeadLhTieuDe').value.trim(),
+                ngayhen: ngay,
+                giohen: document.getElementById('cwLeadLhGio').value,
+                diadiem: document.getElementById('cwLeadLhDiaDiem').value.trim(),
+            };
+            try {
+                const ket = await goiBridge('ThemLichHen', JSON.stringify(payload));
+                if (!ket.success) { cwLeadHienValidation(ket.message || 'Không thể đặt lịch hẹn.'); return; }
+                showToast('Đã đặt lịch hẹn.', false);
+                await cwLeadTaiDuLieu();
+                cwLeadVe();
+            } catch (e) { cwLeadHienValidation('Lỗi: ' + e.message); }
+        }
+
+        async function cwLeadHoanThanhLichHen(id) {
+            try {
+                const ket = await goiBridge('CapNhatTrangThaiLichHen', JSON.stringify({ id, trangthai: 'Hoàn thành' }));
+                if (!ket.success) { cwLeadHienValidation(ket.message || 'Không thể cập nhật lịch hẹn.'); return; }
+                showToast('Đã đánh dấu lịch hẹn Hoàn thành.', false);
+                await cwLeadTaiDuLieu();
+                cwLeadVe();
+            } catch (e) { cwLeadHienValidation('Lỗi: ' + e.message); }
+        }
+
+        async function cwLeadXacNhanChuyenDoi() {
+            cwLeadHienValidation('');
+            const btn = document.getElementById('cwLeadNext');
+            btn.disabled = true;
+            btn.textContent = 'Đang xử lý...';
+            try {
+                const payload = {
+                    id: _cwLead.leadId,
+                    ngaysinh: document.getElementById('cwLeadNgaySinh').value,
+                    diachi: document.getElementById('cwLeadDiaChi').value.trim(),
+                };
+                const ket = await goiBridge('ChuyenDoiLead', JSON.stringify(payload));
+                if (!ket.success) {
+                    // Backend là nguồn chân lý cuối cùng cho điều kiện gate — nếu 2 checklist
+                    // bên trái đều đã tick mà vẫn lỗi (hoặc ngược lại), thông báo ở đây vẫn hiện
+                    // đúng lý do thật từ Database.LeadDuDieuKienChuyenDoi().
+                    cwLeadHienValidation(ket.message || 'Không thể chuyển đổi Lead.');
+                    return;
+                }
+                dongWizardChuyenDoi();
+                showToast('Đã chuyển đổi Lead thành khách hàng.', false);
+                timKiem();
+                if (ket.khachHangId && confirm('Đã chuyển đổi thành khách hàng. Tạo hồ sơ yêu cầu bảo hiểm cho khách hàng này luôn không?')) {
+                    location.href = 'index.html?khachHangId=' + ket.khachHangId;
+                }
+            } catch (e) {
+                cwLeadHienValidation('Lỗi: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = _cwLead ? 'Chuyển đổi ✓' : 'Tiếp theo →';
+            }
+        }
+
+        /* ================= MODAL XÓA ================= */
+        let _dangXoaId = null;
+
+        function moModalXoa(id, ten) {
+            _dangXoaId = id;
+            document.getElementById('xoaTenLead').textContent = ten || '';
+            document.getElementById('modalXoa').classList.add('show');
+        }
+
+        function dongModalXoa() {
+            document.getElementById('modalXoa').classList.remove('show');
+            _dangXoaId = null;
+        }
+
+        async function xoaLeadXacNhan() {
+            if (_dangXoaId === null) return;
+            const btn = document.getElementById('btnXacNhanXoa');
+            btn.disabled = true;
+            btn.textContent = 'Đang xóa...';
+            try {
+                const ket = await goiBridge('XoaLead', _dangXoaId);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể xóa Lead.');
+                } else {
+                    showToast('Đã xóa Lead.', false);
+                    timKiem();
+                }
+            } catch (err) {
+                showToast('Lỗi: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xóa';
+                dongModalXoa();
+            }
+        }
+
+        /* ================= INIT ================= */
+        renderSidebar();
+        (function () {
+            const q = new URLSearchParams(location.search).get('q');
+            if (q) document.getElementById('lead-search').value = q;
+            loadLead(q || '', '');
+        })();
+    </script>
+    <script src="creation-wizard.js"></script>
+</body>
+</html>

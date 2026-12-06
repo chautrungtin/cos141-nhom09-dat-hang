@@ -1,0 +1,123 @@
+SLIDE 1 — 0:00–0:10
+
+Kính chào thầy cô và các bạn. Nhóm 9 gồm Châu Trung Tín và Nguyễn Minh Tiến trình bày chức năng đặt hàng, minh họa bằng yêu cầu tham gia bảo hiểm nhân thọ.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Đề tài theo COS141 Bài 7.3. Module minh họa dùng HTML/CSS/JavaScript gọi REST, không giới thiệu là Thymeleaf. Hình hồ sơ bên phải là minh họa thiết kế, không phải ảnh chứng từ bảo hiểm.
+
+SLIDE 2 — 0:10–0:30
+
+Đề yêu cầu nhóm phân tích checkout, thiết kế Order–OrderDetail, tính tiền an toàn ở server và giải thích transaction. Nhóm sẽ chứng minh bằng một lần lỗi giữa quy trình rồi gửi lại thành công.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Nguyên văn phần A: Phân tích luồng checkout: giỏ hàng → xác nhận → Order/OrderDetail → hoàn tất. Thiết kế quan hệ Order–OrderDetail và cách lấy giá/tổng tiền an toàn từ phía server. Giải thích @Transactional, rollback khi một bước lưu dữ liệu thất bại. Trình bày xử lý số lượng không hợp lệ, sản phẩm không tồn tại hoặc hết hàng (nếu có quản lý kho). Phần B: lưu Order/OrderDetail vào MySQL và minh họa không lưu dở. Phần C: ERD, phương thức Service giao dịch và ảnh dữ liệu trước/sau. Demo bảo hiểm không có quản lý kho. Module dùng active để kiểm tra sản phẩm đang tiếp nhận, quantity=1 cho mỗi quyền lợi.
+
+SLIDE 3 — 0:30–0:50
+
+Nhóm dùng cùng một phương án trong toàn bộ phần trình bày: người mẫu 30 tuổi, mức bảo vệ chính 500 triệu và bổ trợ 100 triệu. Server tính tổng phí giả định là 6,2 triệu đồng một năm.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+500 và 100 triệu là số tiền bảo hiểm, không phải tiền phí. Với tuổi 30, hệ số tuổi của DEMO-V1 bằng 1. Chính: 500.000.000 × 12 / 1.000 = 6.000.000 đồng. Bổ trợ: 100.000.000 × 2 / 1.000 = 200.000 đồng. Chọn ANNUAL nên phí kỳ bằng phí năm. Sản phẩm và biểu phí giả định phục vụ học tập, không phải chào bán sản phẩm thực tế.
+
+SLIDE 4 — 0:50–1:15
+
+Giao diện chia năm bước để người dùng kiểm tra thông tin theo thứ tự. Giỏ, tờ khai và phí có trạng thái riêng. Đến bước cuối, trình duyệt gửi quoteId mà server đã tạo trong phiên.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+InsuranceCart dùng @SessionScope. Selection lưu các quyền lợi, Application là bản nháp, Quote là phí server đã xác nhận. Sửa giỏ hoặc nháp làm mất hiệu lực quote. Nháp chỉ lưu sau khi có đồng ý xử lý dữ liệu. Thu hồi đồng ý xóa nháp và quote. Nháp chưa bền vững qua restart. UI có prefers-reduced-motion ở CSS và JS, không thay đổi quy tắc nghiệp vụ. Bên mua đồng thời là người được bảo hiểm thành niên trong phạm vi demo.
+
+SLIDE 5 — 1:15–1:50
+
+Frontend gửi quoteId tới Controller. Controller lấy quote trong phiên rồi gọi Service. JPA gửi lệnh ghi xuống MySQL. Thành công thì commit và trả mã yêu cầu. Nếu có exception sau flush, transaction rollback trước khi lỗi được trả về, còn giỏ và tờ khai vẫn được giữ.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Sơ đồ rút gọn các lời gọi Repository; phản hồi HTTP đi từ Controller tới Frontend. Service/proxy kết thúc giao dịch trước khi Controller trả kết quả. Spring transaction interceptor quyết định commit/rollback quanh phương thức Service. Controller không tự chạy câu lệnh COMMIT hay ROLLBACK. /quote tạo phí trước /submit. Exception DEMO_ROLLBACK trả HTTP 409 qua lớp xử lý lỗi. Phân quyền và CSRF cũng được kiểm tra tại server. Không suy diễn đồng bộ session thành khóa phân tán.
+
+SLIDE 6 — 1:50–2:20
+
+Order lưu thông tin chung. Mỗi OrderDetail tham chiếu đầu yêu cầu bằng order_id. Trong Java, ManyToOne và JoinColumn ánh xạ quan hệ này. Chi tiết giữ lại mức bảo vệ, phí và phiên bản biểu phí để lịch sử không đổi theo danh mục.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Khóa thật: nb_order.id là PK. quote_id và application_number có UNIQUE. nb_order_detail.id là PK, order_id FK tới nb_order, product_code FK tới nb_product. UNIQUE(order_id,product_code) ngăn lặp quyền lợi trong cùng yêu cầu. CHECK(quantity=1) phù hợp phạm vi một người. InsuranceOrderDetail.java dòng 15–17 có @ManyToOne(optional=false,fetch=LAZY), @JoinColumn(name="order_id",nullable=false), public InsuranceOrder order. Sơ đồ chỉ hiển thị hai bảng trọng tâm theo đề, còn beneficiary/audit cũng có order_id riêng.
+
+SLIDE 7 — 2:20–2:55
+
+PricingService dùng BigDecimal để tính tiền từ biểu phí trong database. Client nhận tổng 6,2 triệu đồng và giữ mã quote. Khi gửi, server tính lại rồi so sánh để tránh ghi theo giá cũ hoặc giá bị sửa ở trình duyệt.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Đoạn 57–61 là code nguyên văn. Số tiền tính theo từng quyền lợi, hệ số tuổi và ratePerThousand. Làm tròn HALF_UP đến đồng. Submit không dùng tổng client cung cấp. Nếu danh mục inactive, mã sai, quantity khác 1, tuổi/thời hạn sai hoặc bổ trợ vượt chính thì server từ chối. Tổng thụ hưởng phải 100%. Quote hết 15 phút cần tính lại. Không mô tả quantity=1 như quản lý kho.
+
+SLIDE 8 — 2:55–3:30
+
+SaveAndFlush đẩy SQL xuống MySQL nhưng chưa hoàn tất giao dịch. Nhóm đặt điểm gây lỗi ngay sau khi flush chi tiết đầu tiên. Annotation Transactional với rollbackFor là Exception giúp Spring rollback toàn bộ dữ liệu của lần gửi khi lỗi thoát ra ngoài Service.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Đầu yêu cầu, chi tiết, người thụ hưởng và audit cùng nằm trong transaction MySQL. Proxy chỉ commit sau khi submit trả về bình thường. rollbackFor=Exception.class bao gồm checked exception. Tránh nuốt lỗi hoặc tự gọi nội bộ bỏ qua proxy. Session, SQLite legacy, HTTP và email nằm ngoài transaction này. ID auto-increment có thể bị khuyết sau rollback, không dùng ID liên tục để chứng minh không lưu dở. Hai code block có số dòng thật, không phải pseudo-code.
+
+SLIDE 9 — 3:30–4:00
+
+Đây là minh chứng MySQL từ một lần chạy đã lưu. Trước và sau rollback, cả bốn bảng có cùng số bản ghi. Chỉ lần gửi thành công mới tăng một yêu cầu, hai chi tiết, một người thụ hưởng và một nhật ký. Tiếp theo nhóm thực hiện lại luồng này trên ứng dụng.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Ảnh thật từ nhom09_upgrade_demo. Trước: 1/2/1/1, rollback: 1/2/1/1, commit: 2/4/2/2. RunId 31dad73b-c7fc-409c-af9f-4b53bad09174. applicationNumber YC-20261206-8bda8147-1bbc-47be-815c-07252017a976. Hai chi tiết cùng order_id=4. Số nền live có thể khác ảnh, cần so sánh trong cùng lần chạy. Các kiểm thử đã nghiệm thu: 39 H2, cùng 39 MySQL, 34 kiểm tra UI, không cộng thành 112 ca độc lập. Không chạy integration test xóa dữ liệu ngay trong buổi trình bày.
+
+SLIDE 10 — 4:00–6:10
+
+Phương án mẫu có chính 500 triệu và bổ trợ 100 triệu. Sau khi kiểm tra tờ khai, server tính phí 6,2 triệu đồng một năm. Em thử lỗi sau chi tiết đầu tiên để chứng minh database không tăng và giỏ còn nguyên. Sau đó em gửi lại bình thường. Hệ thống trả mã yêu cầu, chờ thẩm định và chưa thu phí.
+
+THAO TÁC
+4:00–4:35: Chuyển Chrome cổng 5108, đang ở bước 2. Chỉ giỏ 500/100 triệu. Tiếp tục bước 3, xem tỷ lệ 100%; sang bước 4, tự đánh dấu hai xác nhận, bấm Tính phí và tiếp tục.
+4:35–5:10: Mở Minh chứng transaction cho seminar, điểm Sau khi ghi chi tiết đầu tiên. Bấm Thử lỗi và kiểm tra rollback. Chỉ bảng trước/sau và giỏ còn hai quyền lợi. Sang DB 5109, bấm Ghi mốc sau rollback.
+5:10–5:35: VS Code OrderService.java dòng 48 và 107. Nêu flush đã thực thi SQL, exception thoát ra proxy làm rollback.
+5:35–6:10: Trở lại ứng dụng, bấm nút chính Xác nhận gửi yêu cầu thẩm định. Chỉ trạng thái và mã yêu cầu. Không bấm lại nút thử lỗi.
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Ảnh này là kết quả của run đã lưu, không trình bày nó như kết quả thao tác live vừa rồi. Tiếp nhận chưa làm phát sinh phát hành hợp đồng hoặc hiệu lực bảo hiểm. Khai có bệnh sử cần chi tiết và thẩm định thêm, không tự động bị từ chối. Tất cả dữ liệu được dùng để thử và trình bày là giả định. Không đọc nguyên UUID trên màn hình.
+
+SLIDE 11 — 6:10–7:00
+
+MySQL tăng đúng một đầu yêu cầu và hai chi tiết có chung order_id. Controller chỉ chạy clearAfterCommit sau khi Service hoàn tất commit. Khi lưu lỗi, session vẫn giữ dữ liệu để gửi lại. Đây là điểm kết nối kết quả database với hành vi trên giao diện.
+
+THAO TÁC
+6:10–6:35: DB 5109, bấm Ghi mốc sau commit. Quan sát Delta +1/+2/+1/+1. Cuộn xuống OrderDetail, đối chiếu order_id với id đầu yêu cầu.
+6:35–7:00: Chọn tab EnrollmentController.java trong VS Code, dòng 168. Chỉ lời gọi orders.submit ở phía trên và clearAfterCommit. Quay về PowerPoint trang 12 ở phút 7.
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Session không rollback theo transaction DB. Lời gọi OrderService trước clearAfterCommit bảo vệ dữ liệu nhập khi commit thất bại. Gửi trùng: Controller đọc yêu cầu đã tồn tại theo quoteId và người lập, trả bản cũ; UNIQUE quote_id chặn hai bản ghi. Nếu cạnh tranh gây DataIntegrityViolationException, Controller đọc lại kết quả sau giao dịch lỗi. synchronized(session) chỉ tuần tự hóa trong session của tiến trình, không phải khóa phân tán. Nháp session và môi trường một node là giới hạn hiện tại.
+
+SLIDE 12 — 7:00–8:00 / hỏi đáp
+
+Nhóm em xin kết thúc phần trình bày. Cảm ơn thầy cô và các bạn đã theo dõi. Nhóm sẵn sàng trao đổi thêm về source code và kết quả demo.
+
+THAO TÁC
+
+
+GIẢI THÍCH KỸ THUẬT / HỎI ĐÁP
+Không đọc hết phần chuẩn bị hỏi đáp. Flush khác commit: flush thực thi SQL nhưng transaction còn rollback được. Vì sao dọn giỏ ở Controller: session nằm ngoài transaction database. Giá giả từ client: submit chỉ dùng quoteId, server tính lại biểu phí. Vì sao không xử lý hết hàng: đề ghi nếu có quản lý kho; demo bảo hiểm không quản lý tồn kho. Hồ sơ có bệnh sử: cần mô tả để thẩm định, không tự động từ chối. Nháp sau restart: chưa có kho bền vững. Tham chiếu học thuật ở Notes, không có slide nguồn riêng.

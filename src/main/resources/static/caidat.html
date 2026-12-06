@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Cài đặt</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .list-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 22px 24px;
+            margin-bottom: 18px;
+        }
+
+        .list-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+            .list-head h2 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--text-mute);
+            padding: 30px 12px;
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .field-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-error.show {
+                display: block;
+            }
+
+        .field-success {
+            display: none;
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #bfe8cd;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-success.show {
+                display: block;
+            }
+
+        .form-narrow {
+            max-width: 480px;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,27,61,0.45);
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .modal-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 40px rgba(15,27,61,0.22);
+            width: 420px;
+            max-width: 92vw;
+            padding: 24px 26px 20px 26px;
+        }
+
+            .modal-card h3 {
+                margin: 0 0 18px 0;
+                font-size: 16px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 6px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .modal-confirm p {
+            font-size: 13.5px;
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0 0 4px 0;
+        }
+
+        /* ===== HỒ SƠ CÁ NHÂN ===== */
+        .profile-row {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            flex-wrap: wrap;
+            margin-bottom: 22px;
+        }
+
+        .avatar-big {
+            width: 76px;
+            height: 76px;
+            border-radius: 50%;
+            background: var(--blue-soft);
+            color: var(--blue);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: 700;
+            flex-shrink: 0;
+            background-size: cover;
+            background-position: center;
+            border: 1px solid var(--border);
+        }
+
+        .avatar-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+            .avatar-actions .btn {
+                align-self: flex-start;
+            }
+
+        .ten-hienthi-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            max-width: 420px;
+            margin-bottom: 22px;
+        }
+
+            .ten-hienthi-row .field {
+                flex: 1;
+                margin-bottom: 0;
+            }
+
+        .mau-giaodien-grid {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+
+        .mau-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            border: 0;
+            background: transparent;
+            padding: 2px;
+            cursor: pointer;
+            color: var(--text-mute);
+            font: inherit;
+        }
+
+        .mau-label { font-size: 11px; white-space: nowrap; }
+        .mau-option.dangchon .mau-label { color: var(--text); font-weight: 700; }
+
+        .mau-swatch {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            position: relative;
+            transition: transform .1s;
+        }
+
+            .mau-swatch:hover {
+                transform: scale(1.08);
+            }
+
+            .mau-swatch.dangchon {
+                border-color: var(--text);
+            }
+
+                .mau-swatch.dangchon::after {
+                    content: "✓";
+                    position: absolute;
+                    inset: 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: #fff;
+                    font-size: 16px;
+                    font-weight: 700;
+                }
+
+        .danger-zone {
+            border-top: 1px solid var(--border);
+            margin-top: 20px;
+            padding-top: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+            .danger-zone p {
+                margin: 0;
+                font-size: 12.5px;
+                color: var(--text-mute);
+            }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Cài đặt</div>
+</div>
+
+            <!-- HỒ SƠ CÁ NHÂN -->
+            <div class="list-card">
+                <div class="list-head">
+                    <h2>Hồ sơ cá nhân</h2>
+                </div>
+
+                <div class="profile-row">
+                    <div class="avatar-big" id="hoSoAvatar">A</div>
+                    <div class="avatar-actions">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="doiAvatar()">Đổi ảnh đại diện</button>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="khoiPhucAvatar()">Khôi phục mặc định</button>
+                    </div>
+                </div>
+
+                <div class="ten-hienthi-row">
+                    <div class="field">
+                        <label>Họ tên hiển thị</label>
+                        <input type="text" id="hs-tenhienthi">
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btnLuuTen" onclick="luuTenHienThi()">Lưu</button>
+                </div>
+
+                <div class="field" style="max-width:none;">
+                    <label>Màu giao diện</label>
+                    <div class="mau-giaodien-grid" id="mauGiaoDienGrid"></div>
+                </div>
+
+                <div class="danger-zone">
+                    <p>Đăng xuất khỏi tài khoản hiện tại và quay lại màn hình đăng nhập.</p>
+                    <button type="button" class="btn btn-outline" onclick="dangXuat()">Đăng xuất</button>
+                </div>
+            </div>
+
+            <!-- ĐỔI MẬT KHẨU -->
+            <div class="list-card">
+                <div class="list-head">
+                    <h2>Đổi mật khẩu</h2>
+                </div>
+                <div id="doiMkError" class="field-error"></div>
+                <div id="doiMkSuccess" class="field-success"></div>
+                <form id="formDoiMk" class="form-narrow" onsubmit="return doiMatKhau(event)">
+                    <div class="field">
+                        <label>Tên đăng nhập <span class="req">*</span></label>
+                        <input type="text" id="dmk-tendangnhap" required readonly style="background:#f6f7fb;color:var(--text-mute);">
+                    </div>
+                    <div class="field">
+                        <label>Mật khẩu hiện tại <span class="req">*</span></label>
+                        <input type="password" id="dmk-mkhientai" required>
+                    </div>
+                    <div class="grid">
+                        <div class="field">
+                            <label>Mật khẩu mới <span class="req">*</span></label>
+                            <input type="password" id="dmk-mkmoi" required>
+                        </div>
+                        <div class="field">
+                            <label>Xác nhận mật khẩu mới <span class="req">*</span></label>
+                            <input type="password" id="dmk-mkxacnhan" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="btnDoiMk">Đổi mật khẩu</button>
+                </form>
+            </div>
+
+            <!-- DANH SÁCH TÀI KHOẢN (chỉ Quản trị viên thấy được khối này) -->
+            <div class="list-card" id="khoiQuanLyTaiKhoan" style="display:none;">
+                <div class="list-head">
+                    <h2>Tài khoản người dùng hệ thống</h2>
+                    <button class="btn btn-primary btn-sm" onclick="moModalThemTk()">+ Thêm tài khoản</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Họ tên</th>
+                                <th>Tên đăng nhập</th>
+                                <th>Vai trò</th>
+                                <th>Ngày tạo</th>
+                                <th style="width:180px">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tk-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PHÂN QUYỀN TRUY CẬP TRANG (13.3 Permission Management - chỉ Quản trị viên) -->
+            <div class="list-card" id="khoiPhanQuyen" style="display:none;">
+                <div class="list-head">
+                    <h2>Phân quyền truy cập trang</h2>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-mute);margin-bottom:10px;">
+                    Bỏ tick để chặn vai trò đó truy cập trang tương ứng (trang sẽ bị ẩn khỏi menu và chặn cả khi gõ thẳng URL).
+                    Quản trị viên luôn có toàn quyền nên không hiển thị ở đây.
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Trang</th>
+                                <th style="width:140px;text-align:center;">Tư vấn viên</th>
+                                <th style="width:140px;text-align:center;">Quản lý</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pq-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 13.5 SYSTEM CONFIGURATION (cấu hình toàn hệ thống - chỉ Quản trị viên) -->
+            <div class="list-card" id="khoiCauHinhHeThong" style="display:none;">
+                <div class="list-head">
+                    <h2>Cấu hình hệ thống</h2>
+                </div>
+                <div style="font-size:12.5px;color:var(--text-mute);margin-bottom:14px;">
+                    Các thiết lập cấp toàn hệ thống, áp dụng cho mọi tài khoản (khác với "Hồ sơ cá nhân" ở trên chỉ áp dụng cho riêng bạn).
+                </div>
+                <div id="chError" class="field-error"></div>
+                <div id="chSuccess" class="field-success"></div>
+                <form id="formCauHinh" class="form-narrow" onsubmit="return luuCauHinhHeThong(event)">
+                    <div class="grid">
+                        <div class="field">
+                            <label>Tên công ty</label>
+                            <input type="text" id="ch-tencongty" placeholder="VD: Công ty Bảo hiểm Nhân thọ ABC">
+                        </div>
+                        <div class="field">
+                            <label>Múi giờ</label>
+                            <select id="ch-muigio">
+                                <option value="GMT+7 (Việt Nam)">GMT+7 (Việt Nam)</option>
+                                <option value="GMT+8">GMT+8</option>
+                                <option value="GMT+9">GMT+9</option>
+                                <option value="GMT+0 (UTC)">GMT+0 (UTC)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid">
+                        <div class="field">
+                            <label>Tiền tố mã hồ sơ</label>
+                            <input type="text" id="ch-tientohoso" placeholder="VD: HS-">
+                        </div>
+                        <div class="field">
+                            <label>Tiền tố mã hợp đồng</label>
+                            <input type="text" id="ch-tientohopdong" placeholder="VD: HD-">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>Đơn vị tiền tệ</label>
+                        <input type="text" id="ch-donvitiente" placeholder="VD: VND" style="max-width:160px;">
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="btnLuuCauHinh">Lưu cấu hình hệ thống</button>
+                </form>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL THÊM TÀI KHOẢN -->
+    <div class="modal-overlay" id="modalThemTk">
+        <div class="modal-card">
+            <h3>Thêm tài khoản mới</h3>
+            <div id="themTkError" class="field-error"></div>
+            <form id="formThemTk" onsubmit="return themTaiKhoan(event)">
+                <div class="field">
+                    <label>Họ tên</label>
+                    <input type="text" id="ttk-hoten">
+                </div>
+                <div class="field">
+                    <label>Tên đăng nhập <span class="req">*</span></label>
+                    <input type="text" id="ttk-tendangnhap" required>
+                </div>
+                <div class="field">
+                    <label>Mật khẩu <span class="req">*</span></label>
+                    <input type="password" id="ttk-matkhau" required>
+                </div>
+                <div class="field">
+                    <label>Vai trò</label>
+                    <select id="ttk-vaitro">
+                        <option value="Tư vấn viên">Tư vấn viên</option>
+                        <option value="Quản lý">Quản lý</option>
+                        <option value="Quản trị viên">Quản trị viên</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalThemTk()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnThemTk">Thêm</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL SỬA HỌ TÊN -->
+    <div class="modal-overlay" id="modalSuaTk">
+        <div class="modal-card">
+            <h3>Sửa họ tên tài khoản</h3>
+            <div id="suaTkError" class="field-error"></div>
+            <form id="formSuaTk" onsubmit="return suaHoTenTaiKhoan(event)">
+                <input type="hidden" id="stk-id">
+                <div class="field">
+                    <label>Họ tên <span class="req">*</span></label>
+                    <input type="text" id="stk-hoten" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalSuaTk()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnSuaTk">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL ĐẶT LẠI MẬT KHẨU (Quản trị viên đặt hộ, không cần biết mật khẩu cũ) -->
+    <div class="modal-overlay" id="modalDatLaiMk">
+        <div class="modal-card">
+            <h3>Đặt lại mật khẩu</h3>
+            <div class="modal-sub" style="font-size:12.5px;color:var(--text-mute);margin-bottom:16px;">
+                Đặt mật khẩu mới cho tài khoản <b id="dlmkTenTk"></b>. Người dùng nên đổi lại mật khẩu này sau khi đăng nhập.
+            </div>
+            <div id="dlmkError" class="field-error"></div>
+            <form id="formDatLaiMk" onsubmit="return xacNhanDatLaiMk(event)">
+                <div class="field">
+                    <label>Mật khẩu mới <span class="req">*</span></label>
+                    <input type="password" id="dlmk-matkhaumoi" required>
+                </div>
+                <div class="field">
+                    <label>Xác nhận mật khẩu mới <span class="req">*</span></label>
+                    <input type="password" id="dlmk-xacnhan" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalDatLaiMk()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnDatLaiMk">Đặt lại mật khẩu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN XÓA -->
+    <div class="modal-overlay" id="modalXoa">
+        <div class="modal-card modal-confirm">
+            <h3>Xóa tài khoản?</h3>
+            <p>Bạn có chắc muốn xóa tài khoản <b id="xoaTenTk"></b>? Hành động này không thể hoàn tác.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalXoa()">Hủy</button>
+                <button type="button" class="btn btn-primary" id="btnXacNhanXoa" style="background:#e0424a" onclick="xoaTaiKhoanXacNhan()">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function formatNgay(iso) {
+            if (!iso) return '';
+            const p = (iso.split(' ')[0] || '').split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        /* ================= HỒ SƠ CÁ NHÂN ================= */
+        let _mauDangChon = 'blue';
+
+        async function taiHoSoCaNhan() {
+            try {
+                const info = await goiBridge('LayThongTinDangNhap');
+                if (!info) return;
+
+                const chuCaiDau = (info.hoten || info.tendangnhap || 'U').trim().charAt(0).toUpperCase();
+                const avatarEl = document.getElementById('hoSoAvatar');
+                if (info.avatarurl) {
+                    avatarEl.textContent = '';
+                    avatarEl.style.backgroundImage = `url('${info.avatarurl + (info.avatarurl.includes("?") ? "&" : "?") + "v=" + Date.now()}')`;
+                } else {
+                    avatarEl.style.backgroundImage = '';
+                    avatarEl.textContent = chuCaiDau;
+                }
+
+                document.getElementById('hs-tenhienthi').value = info.hoten || '';
+                document.getElementById('dmk-tendangnhap').value = info.tendangnhap || '';
+
+                _mauDangChon = info.mausac || 'blue';
+                renderMauGiaoDien();
+
+                if (info.vaitro === 'Quản trị viên') {
+                    document.getElementById('khoiQuanLyTaiKhoan').style.display = '';
+                    loadTaiKhoan();
+                    document.getElementById('khoiPhanQuyen').style.display = '';
+                    loadMaTranQuyen();
+                    document.getElementById('khoiCauHinhHeThong').style.display = '';
+                    taiCauHinhHeThong();
+                }
+            } catch (e) {
+                showToast('Không tải được hồ sơ cá nhân: ' + e.message);
+            }
+        }
+
+        /* ================= 13.5 CẤU HÌNH HỆ THỐNG (chỉ Quản trị viên) ================= */
+        async function taiCauHinhHeThong() {
+            try {
+                const ch = await goiBridge('LayCauHinhHeThong');
+                if (!ch || ch.error) return;
+                document.getElementById('ch-tencongty').value = ch.TenCongTy || '';
+                document.getElementById('ch-muigio').value = ch.MuiGio || 'GMT+7 (Việt Nam)';
+                document.getElementById('ch-tientohoso').value = ch.TienToHoSo || '';
+                document.getElementById('ch-tientohopdong').value = ch.TienToHopDong || '';
+                document.getElementById('ch-donvitiente').value = ch.DonViTienTe || '';
+            } catch (e) {
+                showToast('Không tải được cấu hình hệ thống: ' + e.message);
+            }
+        }
+
+        async function luuCauHinhHeThong(e) {
+            e.preventDefault();
+            const elErr = document.getElementById('chError');
+            const elOk = document.getElementById('chSuccess');
+            elErr.classList.remove('show');
+            elOk.classList.remove('show');
+
+            const payload = {
+                TenCongTy: document.getElementById('ch-tencongty').value.trim(),
+                MuiGio: document.getElementById('ch-muigio').value,
+                TienToHoSo: document.getElementById('ch-tientohoso').value.trim(),
+                TienToHopDong: document.getElementById('ch-tientohopdong').value.trim(),
+                DonViTienTe: document.getElementById('ch-donvitiente').value.trim(),
+            };
+
+            const btn = document.getElementById('btnLuuCauHinh');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                const ket = await goiBridge('CapNhatCauHinhHeThong', JSON.stringify(payload));
+                if (!ket.success) {
+                    elErr.textContent = ket.message || 'Không thể lưu cấu hình.';
+                    elErr.classList.add('show');
+                } else {
+                    elOk.textContent = 'Đã lưu cấu hình hệ thống.';
+                    elOk.classList.add('show');
+                    showToast('Đã lưu cấu hình hệ thống.', false);
+                }
+            } catch (err) {
+                elErr.textContent = err.message;
+                elErr.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu cấu hình hệ thống';
+            }
+            return false;
+        }
+
+        function renderMauGiaoDien() {
+            const el = document.getElementById('mauGiaoDienGrid');
+            const danhSach = window.chuDeMauDanhSach || [];
+            el.innerHTML = danhSach.map(m => `
+                        <button type="button" class="mau-option${m.key === _mauDangChon ? ' dangchon' : ''}"
+                                title="${m.ten}" aria-label="Chọn màu ${m.ten}" onclick="chonMauGiaoDien('${m.key}')">
+                            <span class="mau-swatch" style="background:${m.mau}"></span>
+                            <span class="mau-label">${m.ten}</span>
+                        </button>`).join('');
+        }
+
+        async function chonMauGiaoDien(mauKey) {
+            _mauDangChon = mauKey;
+            try { localStorage.setItem('HoSoYeuCau.MauGiaoDien', mauKey); } catch (_) {}
+            document.documentElement.dataset.theme = mauKey;
+            renderMauGiaoDien();
+            if (window.apDungMauGiaoDien) window.apDungMauGiaoDien(mauKey);
+            try {
+                const ket = await goiBridge('CapNhatMauGiaoDienCuaToi', mauKey);
+                if (!ket.success) showToast(ket.message || 'Không thể lưu màu giao diện.');
+            } catch (e) {
+                showToast('Không thể lưu màu giao diện: ' + e.message);
+                try { localStorage.removeItem('HoSoYeuCau.MauGiaoDien'); } catch (_) {}
+            }
+        }
+
+        async function doiAvatar() {
+            const input=document.createElement('input'); input.type='file'; input.accept='image/*';
+            input.onchange=async()=>{ if(!input.files.length)return; try{ const ket=await webUpload('/api/files/avatar',input.files[0]); const avatarEl=document.getElementById('hoSoAvatar'); avatarEl.textContent=''; avatarEl.style.backgroundImage=`url('${ket.avatarurl}?t=${Date.now()}')`; showToast('Đã cập nhật ảnh đại diện.',false); }catch(e){showToast('Lỗi: '+e.message);} };
+            input.click();
+        }
+
+        async function khoiPhucAvatar() {
+            try {
+                const ket = await goiBridge('KhoiPhucAvatarMacDinh');
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể khôi phục avatar mặc định.');
+                    return;
+                }
+                await taiHoSoCaNhan();
+                showToast('Đã khôi phục avatar mặc định.', false);
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            }
+        }
+
+        async function luuTenHienThi() {
+            const hoTen = document.getElementById('hs-tenhienthi').value.trim();
+            if (!hoTen) {
+                showToast('Họ tên hiển thị không được để trống.');
+                return;
+            }
+            const btn = document.getElementById('btnLuuTen');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+            try {
+                const ket = await goiBridge('CapNhatTenHienThiCuaToi', hoTen);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể cập nhật tên hiển thị.');
+                    return;
+                }
+                showToast('Đã cập nhật tên hiển thị.', false);
+                loadTaiKhoan();
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu';
+            }
+        }
+
+        function dangXuat() {
+            // Đăng xuất sẽ khiến Form hiện tại đóng lại nên sẽ KHÔNG có phản hồi trả về JS
+            // (web API điều hướng sang màn hình đăng nhập) — gọi "buông tay", không chờ kết quả.
+            fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'}).finally(()=>{location.href='dangnhap.html';});
+        }
+
+        /* ================= ĐỔI MẬT KHẨU ================= */
+        function anThongBaoDoiMk() {
+            document.getElementById('doiMkError').classList.remove('show');
+            document.getElementById('doiMkSuccess').classList.remove('show');
+        }
+
+        async function doiMatKhau(e) {
+            e.preventDefault();
+            anThongBaoDoiMk();
+
+            const tenDangNhap = document.getElementById('dmk-tendangnhap').value.trim();
+            const mkHienTai = document.getElementById('dmk-mkhientai').value;
+            const mkMoi = document.getElementById('dmk-mkmoi').value;
+            const mkXacNhan = document.getElementById('dmk-mkxacnhan').value;
+
+            if (mkMoi !== mkXacNhan) {
+                const el = document.getElementById('doiMkError');
+                el.textContent = 'Xác nhận mật khẩu mới không khớp.';
+                el.classList.add('show');
+                return false;
+            }
+
+            const btn = document.getElementById('btnDoiMk');
+            btn.disabled = true;
+            btn.textContent = 'Đang xử lý...';
+
+            try {
+                const ket = await goiBridge('DoiMatKhau', JSON.stringify({
+                    tendangnhap: tenDangNhap,
+                    matkhauhientai: mkHienTai,
+                    matkhaumoi: mkMoi,
+                }));
+
+                if (!ket.success) {
+                    const el = document.getElementById('doiMkError');
+                    el.textContent = ket.message || 'Không thể đổi mật khẩu.';
+                    el.classList.add('show');
+                    return false;
+                }
+
+                document.getElementById('formDoiMk').reset();
+                const elOk = document.getElementById('doiMkSuccess');
+                elOk.textContent = 'Đổi mật khẩu thành công.';
+                elOk.classList.add('show');
+            } catch (err) {
+                const el = document.getElementById('doiMkError');
+                el.textContent = err.message;
+                el.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Đổi mật khẩu';
+            }
+            return false;
+        }
+
+        /* ================= DANH SÁCH TÀI KHOẢN ================= */
+        let taiKhoanList = [];
+
+        async function loadTaiKhoan() {
+            try {
+                taiKhoanList = await goiBridge('LayDanhSachTaiKhoan');
+                renderTable(taiKhoanList);
+            } catch (e) {
+                showToast('Không tải được danh sách tài khoản: ' + e.message);
+            }
+        }
+
+        /* ================= PHÂN QUYỀN TRUY CẬP TRANG (13.3 Permission Management) ================= */
+        const _dsVaiTroPhanQuyen = ['Tư vấn viên', 'Quản lý'];
+
+        async function loadMaTranQuyen() {
+            const tbody = document.getElementById('pq-tbody');
+            try {
+                const list = await goiBridge('LayMaTranQuyen');
+                if (list && list.error) {
+                    tbody.innerHTML = `<tr class="empty-row"><td colspan="3">${escapeHtml(list.error)}</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = list.map(row => `
+                    <tr>
+                        <td>${escapeHtml(row.nhan)}</td>
+                        ${_dsVaiTroPhanQuyen.map(vt => `
+                            <td style="text-align:center;">
+                                <input type="checkbox" ${row[vt] ? 'checked' : ''}
+                                    onchange="doiQuyenTrang(${JSON.stringify(vt)}, ${JSON.stringify(row.trang)}, this.checked)">
+                            </td>`).join('')}
+                    </tr>`).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="3">Không tải được ma trận quyền: ${escapeHtml(e.message)}</td></tr>`;
+            }
+        }
+
+        async function doiQuyenTrang(vaiTro, trang, choPhep) {
+            try {
+                const ket = await goiBridge('CapNhatQuyenTrang', vaiTro, trang, choPhep);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể cập nhật phân quyền.');
+                    loadMaTranQuyen(); // tải lại để trả checkbox về đúng trạng thái thật trong DB
+                } else {
+                    showToast(`Đã ${choPhep ? 'cho phép' : 'chặn'} "${vaiTro}" truy cập trang này.`, false);
+                }
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+                loadMaTranQuyen();
+            }
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById('tk-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Không có tài khoản nào.</td></tr>';
+                return;
+            }
+            const dsVaiTro = ['Tư vấn viên', 'Quản lý', 'Quản trị viên'];
+            tbody.innerHTML = list.map(t => `
+                        <tr>
+                            <td>${escapeHtml(t.hoten)}</td>
+                            <td>${escapeHtml(t.tendangnhap)}</td>
+                            <td>
+                                <select onchange="doiVaiTro(${t.id}, this.value)" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:12.5px;">
+                                    ${dsVaiTro.map(v => `<option value="${v}" ${v === t.vaitro ? 'selected' : ''}>${v}</option>`).join('')}
+                                </select>
+                            </td>
+                            <td>${formatNgay(t.ngaytao)}</td>
+                            <td class="row-actions">
+                                <button class="btn btn-outline btn-sm" onclick='moModalSuaTk(${t.id})'>Sửa tên</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalDatLaiMk(${t.id}, ${JSON.stringify(t.tendangnhap)})'>Đặt lại mật khẩu</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalXoa(${t.id}, ${JSON.stringify(t.tendangnhap)})'>Xóa</button>
+                            </td>
+                        </tr>`).join('');
+        }
+
+        async function doiVaiTro(id, vaiTroMoi) {
+            try {
+                const ket = await goiBridge('CapNhatVaiTroTaiKhoan', JSON.stringify({ id, vaitro: vaiTroMoi }));
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể đổi vai trò.');
+                    loadTaiKhoan(); // tải lại để trả select về đúng giá trị cũ
+                    return;
+                }
+                showToast('Đã đổi vai trò tài khoản.', false);
+                loadTaiKhoan();
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+                loadTaiKhoan();
+            }
+        }
+
+        /* ================= MODAL THÊM TÀI KHOẢN ================= */
+        function moModalThemTk() {
+            document.getElementById('formThemTk').reset();
+            document.getElementById('themTkError').classList.remove('show');
+            document.getElementById('modalThemTk').classList.add('show');
+        }
+
+        function dongModalThemTk() {
+            document.getElementById('modalThemTk').classList.remove('show');
+        }
+
+        async function themTaiKhoan(e) {
+            e.preventDefault();
+            const el = document.getElementById('themTkError');
+            el.classList.remove('show');
+
+            const payload = {
+                hoten: document.getElementById('ttk-hoten').value.trim(),
+                tendangnhap: document.getElementById('ttk-tendangnhap').value.trim(),
+                matkhau: document.getElementById('ttk-matkhau').value,
+                vaitro: document.getElementById('ttk-vaitro').value,
+            };
+
+            const btn = document.getElementById('btnThemTk');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                const ket = await goiBridge('ThemTaiKhoan', JSON.stringify(payload));
+                if (!ket.success) {
+                    el.textContent = ket.message || 'Không thể thêm tài khoản.';
+                    el.classList.add('show');
+                    return false;
+                }
+                dongModalThemTk();
+                showToast('Đã thêm tài khoản mới.', false);
+                loadTaiKhoan();
+            } catch (err) {
+                el.textContent = err.message;
+                el.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Thêm';
+            }
+            return false;
+        }
+
+        /* ================= MODAL SỬA HỌ TÊN ================= */
+        function moModalSuaTk(id) {
+            const t = taiKhoanList.find(x => x.id === id);
+            if (!t) return;
+            document.getElementById('stk-id').value = t.id;
+            document.getElementById('stk-hoten').value = t.hoten || '';
+            document.getElementById('suaTkError').classList.remove('show');
+            document.getElementById('modalSuaTk').classList.add('show');
+        }
+
+        function dongModalSuaTk() {
+            document.getElementById('modalSuaTk').classList.remove('show');
+        }
+
+        async function suaHoTenTaiKhoan(e) {
+            e.preventDefault();
+            const el = document.getElementById('suaTkError');
+            el.classList.remove('show');
+
+            const id = Number(document.getElementById('stk-id').value);
+            const hoTen = document.getElementById('stk-hoten').value.trim();
+
+            const btn = document.getElementById('btnSuaTk');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                const ket = await goiBridge('CapNhatHoTenTaiKhoan', JSON.stringify({ id, hoten: hoTen }));
+                if (!ket.success) {
+                    el.textContent = ket.message || 'Không thể cập nhật.';
+                    el.classList.add('show');
+                    return false;
+                }
+                dongModalSuaTk();
+                showToast('Đã cập nhật họ tên.', false);
+                loadTaiKhoan();
+            } catch (err) {
+                el.textContent = err.message;
+                el.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu';
+            }
+            return false;
+        }
+
+        /* ================= MODAL ĐẶT LẠI MẬT KHẨU ================= */
+        let _dangDatLaiMkId = null;
+
+        function moModalDatLaiMk(id, ten) {
+            _dangDatLaiMkId = id;
+            document.getElementById('dlmkTenTk').textContent = ten || '';
+            document.getElementById('formDatLaiMk').reset();
+            document.getElementById('dlmkError').classList.remove('show');
+            document.getElementById('modalDatLaiMk').classList.add('show');
+        }
+
+        function dongModalDatLaiMk() {
+            document.getElementById('modalDatLaiMk').classList.remove('show');
+            _dangDatLaiMkId = null;
+        }
+
+        async function xacNhanDatLaiMk(e) {
+            e.preventDefault();
+            const el = document.getElementById('dlmkError');
+            el.classList.remove('show');
+
+            const matKhauMoi = document.getElementById('dlmk-matkhaumoi').value;
+            const xacNhan = document.getElementById('dlmk-xacnhan').value;
+
+            if (!matKhauMoi || matKhauMoi.length < 6) {
+                el.textContent = 'Mật khẩu mới phải có ít nhất 6 ký tự.';
+                el.classList.add('show');
+                return false;
+            }
+            if (matKhauMoi !== xacNhan) {
+                el.textContent = 'Mật khẩu xác nhận không khớp.';
+                el.classList.add('show');
+                return false;
+            }
+
+            const btn = document.getElementById('btnDatLaiMk');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                const ket = await goiBridge('DatLaiMatKhauTaiKhoan', JSON.stringify({ id: _dangDatLaiMkId, matkhaumoi: matKhauMoi }));
+                if (!ket.success) {
+                    el.textContent = ket.message || 'Không thể đặt lại mật khẩu.';
+                    el.classList.add('show');
+                    return false;
+                }
+                dongModalDatLaiMk();
+                showToast('Đã đặt lại mật khẩu.', false);
+            } catch (err) {
+                el.textContent = err.message;
+                el.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Đặt lại mật khẩu';
+            }
+            return false;
+        }
+
+        /* ================= MODAL XÓA ================= */
+        let _dangXoaId = null;
+
+        function moModalXoa(id, ten) {
+            _dangXoaId = id;
+            document.getElementById('xoaTenTk').textContent = ten || '';
+            document.getElementById('modalXoa').classList.add('show');
+        }
+
+        function dongModalXoa() {
+            document.getElementById('modalXoa').classList.remove('show');
+            _dangXoaId = null;
+        }
+
+        async function xoaTaiKhoanXacNhan() {
+            if (_dangXoaId === null) return;
+            const btn = document.getElementById('btnXacNhanXoa');
+            btn.disabled = true;
+            btn.textContent = 'Đang xóa...';
+            try {
+                const ket = await goiBridge('XoaTaiKhoan', _dangXoaId);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể xóa tài khoản.');
+                } else {
+                    showToast('Đã xóa tài khoản.', false);
+                    loadTaiKhoan();
+                }
+            } catch (err) {
+                showToast('Lỗi: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xóa';
+                dongModalXoa();
+            }
+        }
+
+        /* ================= INIT ================= */
+        renderSidebar();
+        taiHoSoCaNhan();
+    </script>
+</body>
+</html>

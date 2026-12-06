@@ -1,0 +1,15 @@
+target/
+.idea/
+*.iml
+Data/
+.env
+*.log
+
+.demo-runtime/
+.DS_Store
+__pycache__/
+node_modules/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*

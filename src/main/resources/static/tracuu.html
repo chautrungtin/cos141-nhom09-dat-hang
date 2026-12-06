@@ -1,0 +1,491 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tra cứu hồ sơ - Hệ Thống Bảo Hiểm</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 100%);
+        }
+
+        .tc-wrap {
+            width: 560px;
+            max-width: 92vw;
+        }
+
+        .tc-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 44px rgba(15,27,61,0.28);
+            padding: 30px 32px 26px 32px;
+        }
+
+        .tc-head {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+            .tc-head .logo {
+                width: 46px;
+                height: 46px;
+                border-radius: 12px;
+                background: linear-gradient(135deg,var(--blue),#6d8cff);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                color: #fff;
+                font-size: 18px;
+                margin: 0 auto 12px auto;
+            }
+
+            .tc-head h1 {
+                font-size: 19px;
+                margin: 0 0 4px 0;
+                color: var(--text);
+            }
+
+            .tc-head p {
+                font-size: 12.5px;
+                color: var(--text-mute);
+                margin: 0;
+            }
+
+        .tc-back {
+            display: block;
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--blue);
+            text-decoration: none;
+            font-weight: 600;
+            margin-top: 16px;
+            cursor: pointer;
+        }
+
+        .field-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 14px;
+        }
+
+            .field-error.show {
+                display: block;
+            }
+
+        /* ===== KẾT QUẢ TRA CỨU ===== */
+        .ketqua-card {
+            display: none;
+            border-top: 1px solid var(--border);
+            margin-top: 8px;
+            padding-top: 18px;
+        }
+
+            .ketqua-card.show {
+                display: block;
+            }
+
+        .kq-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+            .kq-head .kq-ma {
+                font-size: 16px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .status-pill {
+            font-size: 11.5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        .kq-summary {
+            width: 100%;
+            font-size: 13px;
+            border-collapse: collapse;
+            margin-bottom: 18px;
+        }
+
+            .kq-summary td {
+                padding: 7px 4px;
+                border-bottom: 1px solid var(--border);
+            }
+
+                .kq-summary td.k {
+                    color: var(--text-mute);
+                    width: 150px;
+                }
+
+                .kq-summary td.v {
+                    font-weight: 600;
+                    color: var(--text);
+                }
+
+                    .kq-summary td.v .chuc-vu {
+                        font-weight: 400;
+                        color: var(--text-mute);
+                    }
+
+        .kq-timeline-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 16px;
+            font-size: 12.5px;
+        }
+
+            .timeline-item:last-child {
+                padding-bottom: 0;
+            }
+
+            .timeline-item::before {
+                content: "";
+                position: absolute;
+                left: -20px;
+                top: 3px;
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                background: var(--blue);
+            }
+
+            .timeline-item::after {
+                content: "";
+                position: absolute;
+                left: -16px;
+                top: 12px;
+                bottom: 0;
+                width: 1px;
+                background: var(--border);
+            }
+
+            .timeline-item:last-child::after {
+                display: none;
+            }
+
+            .timeline-item .t-trangthai {
+                font-weight: 700;
+                color: var(--text);
+                margin-bottom: 2px;
+            }
+
+            .timeline-item .t-ghichu {
+                color: var(--text-mute);
+                margin-bottom: 2px;
+            }
+
+            .timeline-item .t-thoigian {
+                color: var(--text-mute);
+                font-size: 11.5px;
+            }
+
+        .ph-star {
+            display: inline-block;
+            padding: 0 2px;
+            color: #d8dde8;
+            transition: color .1s;
+        }
+
+            .ph-star.filled {
+                color: #f5a623;
+            }
+    </style>
+</head>
+<body>
+
+    <div class="tc-wrap">
+        <div class="tc-card">
+            <div class="tc-head">
+                <div class="logo">BH</div>
+                <h1>Tra cứu hồ sơ yêu cầu bảo hiểm</h1>
+                <p>Nhập đúng mã hồ sơ và số điện thoại đã đăng ký để xem tình trạng xử lý.</p>
+            </div>
+
+            <div id="tcError" class="field-error"></div>
+
+            <form id="formTraCuu" onsubmit="return traCuu(event)">
+                <div class="field">
+                    <label>Mã hồ sơ <span class="req">*</span></label>
+                    <input type="text" id="tc-mahoso" placeholder="VD: HSYCBH-2026-0726103000" required>
+                </div>
+                <div class="field">
+                    <label>Số điện thoại đã đăng ký <span class="req">*</span></label>
+                    <input type="text" id="tc-sdt" data-only-so="dienthoai" maxlength="11" placeholder="VD: 0912345678" required>
+                </div>
+                <button type="submit" class="btn btn-primary" id="btnTraCuu" style="width:100%;">Tra cứu</button>
+            </form>
+
+            <div class="ketqua-card" id="ketQuaCard">
+                <div class="kq-head">
+                    <div class="kq-ma" id="kqMaHoSo"></div>
+                    <span class="status-pill" id="kqTrangThai"></span>
+                </div>
+
+                <table class="kq-summary">
+                    <tr><td class="k">Người được bảo hiểm</td><td class="v" id="kqHoTen"></td></tr>
+                    <tr><td class="k">Sản phẩm</td><td class="v" id="kqSanPham"></td></tr>
+                    <tr><td class="k">Gói / Kế hoạch</td><td class="v" id="kqPlan"></td></tr>
+                    <tr><td class="k">Số tiền bảo hiểm</td><td class="v" id="kqSoTien"></td></tr>
+                    <tr><td class="k">Ngày nộp hồ sơ</td><td class="v" id="kqNgayTao"></td></tr>
+                    <tr><td class="k">Bộ phận thẩm định</td><td class="v" id="kqNguoiThamDinh"></td></tr>
+                    <tr><td class="k">Bộ phận quản lý</td><td class="v" id="kqNguoiQuanLy"></td></tr>
+                    <tr id="kqRowNgayDuyet" style="display:none;"><td class="k">Ngày duyệt</td><td class="v" id="kqNgayDuyet"></td></tr>
+                </table>
+
+                <div class="kq-timeline-title">Tiến trình xử lý</div>
+                <div class="timeline" id="kqTimeline"></div>
+
+                <!-- 11.5 CUSTOMER FEEDBACK -->
+                <div id="phanHoiKhoi" style="border-top:1px solid var(--border);margin-top:18px;padding-top:18px;">
+                    <div class="kq-timeline-title">Đánh giá &amp; góp ý dịch vụ</div>
+                    <div id="phanHoiDaGui" style="display:none;font-size:12.5px;color:#16a34a;">✓ Cảm ơn bạn đã gửi phản hồi!</div>
+                    <form id="formPhanHoi" onsubmit="return guiPhanHoi(event)">
+                        <div class="field">
+                            <label>Đánh giá</label>
+                            <div id="phSao" style="font-size:24px;cursor:pointer;user-select:none;">
+                                <span class="ph-star" data-val="1">★</span><span class="ph-star" data-val="2">★</span><span class="ph-star" data-val="3">★</span><span class="ph-star" data-val="4">★</span><span class="ph-star" data-val="5">★</span>
+                            </div>
+                            <input type="hidden" id="ph-diem" value="0">
+                        </div>
+                        <div class="field">
+                            <label>Nội dung góp ý <span class="req">*</span></label>
+                            <textarea id="ph-noidung" rows="3" placeholder="Chia sẻ trải nghiệm của bạn..." required></textarea>
+                        </div>
+                        <div id="phLoi" class="field-error"></div>
+                        <button type="submit" class="btn btn-outline" id="btnGuiPhanHoi" style="width:100%;">Gửi phản hồi</button>
+                    </form>
+                </div>
+            </div>
+
+            <a class="tc-back" onclick="location.href='dangnhap.html'">← Quay lại đăng nhập</a>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+<script>
+        async function guiTin(loai, ...thamSo) {
+            try {
+                if (loai === 'TRA_CUU_HOSO') {
+                    const r = await fetch('/api/legacy/tra-cuu', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({maHoSo:thamSo[0]||'', sdt:thamSo[1]||''}) });
+                    const x = await r.json(); setDangXuLy(false); if (!r.ok) throw new Error(x.message || 'Không thể tra cứu hồ sơ.'); xuLyKetQua(x);
+                } else if (loai === 'GUI_PHAN_HOI') {
+                    const r = await fetch('/api/legacy/phan-hoi', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({maHoSo:thamSo[0]||'', hoTen:thamSo[1]||'', email:thamSo[2]||'', diem:Number(thamSo[3]||0), noiDung:thamSo[4]||''}) });
+                    const x=await r.json(); setDangXuLyPhanHoi(false); if(!r.ok||!x.success) throw new Error(x.message||'Không thể gửi phản hồi.'); xuLyOkPhanHoi();
+                }
+            } catch(e) {
+                if (loai === 'GUI_PHAN_HOI') { hienLoiPhanHoi(e.message); }
+                else { setDangXuLy(false); hienLoi(e.message); }
+            }
+        }
+
+        function hienLoi(msg) {
+            const el = document.getElementById('tcError');
+            el.textContent = msg;
+            el.classList.add('show');
+            document.getElementById('ketQuaCard').classList.remove('show');
+        }
+
+        function anLoi() {
+            document.getElementById('tcError').classList.remove('show');
+        }
+
+        function setDangXuLy(dang) {
+            const btn = document.getElementById('btnTraCuu');
+            btn.disabled = dang;
+            btn.textContent = dang ? 'Đang tra cứu...' : 'Tra cứu';
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function formatNgay(iso) {
+            if (!iso) return '';
+            const p = (iso.split(' ')[0] || '').split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+        }
+
+        function pillTrangThai(tt) {
+            if (tt === 'Đã duyệt' || tt === 'Đã phát hành hợp đồng') return { bg: '#e8f8ee', color: '#16a34a' };
+            if (tt === 'Từ chối') return { bg: '#fdeaea', color: '#c0392b' };
+            if (tt === 'Yêu cầu bổ sung') return { bg: '#fff8e6', color: '#a5760a' };
+            return { bg: '#eaf0ff', color: '#3b5bdb' }; // Chờ thẩm định / Đang thẩm định
+        }
+
+        // "Bộ phận" xử lý hồ sơ, dùng vai trò (chức vụ) của người phụ trách — KHÔNG hiển thị tên
+        // nội bộ ra bên ngoài cho khách hàng, chỉ cho biết hồ sơ đang ở khâu/bộ phận nào.
+        function formatBoPhan(chucVu) {
+            return chucVu ? escapeHtml(chucVu) : 'Chưa phân công';
+        }
+
+        function traCuu(e) {
+            e.preventDefault();
+            anLoi();
+            document.getElementById('ketQuaCard').classList.remove('show');
+
+            const maHoSo = document.getElementById('tc-mahoso').value.trim();
+            const sdt = document.getElementById('tc-sdt').value.trim();
+            if (!maHoSo || !sdt) {
+                hienLoi('Vui lòng nhập đầy đủ mã hồ sơ và số điện thoại.');
+                return false;
+            }
+
+            setDangXuLy(true);
+            guiTin('TRA_CUU_HOSO', maHoSo, sdt);
+            return false;
+        }
+
+        function xuLyKetQua(ketQua) {
+            if (!ketQua) {
+                hienLoi('Không tìm thấy hồ sơ khớp với mã hồ sơ và số điện thoại đã nhập.');
+                return;
+            }
+
+            anLoi();
+
+            document.getElementById('kqMaHoSo').textContent = ketQua.mahoso || '';
+            const pill = document.getElementById('kqTrangThai');
+            pill.textContent = ketQua.trangthai || '';
+            const mauSac = pillTrangThai(ketQua.trangthai);
+            pill.style.background = mauSac.bg;
+            pill.style.color = mauSac.color;
+
+            document.getElementById('kqHoTen').textContent = ketQua.hoten || '';
+            document.getElementById('kqSanPham').textContent = ketQua.sanpham || '';
+            document.getElementById('kqPlan').textContent = ketQua.plan || '';
+            document.getElementById('kqSoTien').textContent = ketQua.sotien || '';
+            document.getElementById('kqNgayTao').textContent = formatNgay(ketQua.ngaytao);
+            document.getElementById('kqNguoiThamDinh').innerHTML = formatBoPhan(ketQua.chucvuthamdinh);
+            document.getElementById('kqNguoiQuanLy').innerHTML = formatBoPhan(ketQua.chucvuquanly);
+
+            const rowNgayDuyet = document.getElementById('kqRowNgayDuyet');
+            if (ketQua.ngayduyet) {
+                document.getElementById('kqNgayDuyet').textContent = formatNgay(ketQua.ngayduyet);
+                rowNgayDuyet.style.display = '';
+            } else {
+                rowNgayDuyet.style.display = 'none';
+            }
+
+            const timeline = document.getElementById('kqTimeline');
+            const ds = ketQua.lichsu || [];
+            if (ds.length === 0) {
+                timeline.innerHTML = '<div style="color:var(--text-mute);font-size:12.5px;">Chưa có cập nhật nào.</div>';
+            } else {
+                timeline.innerHTML = ds.map(h => `
+                                        <div class="timeline-item">
+                                            <div class="t-trangthai">${escapeHtml(h.trangthai || 'Cập nhật')}</div>
+                                            ${h.ghichu ? `<div class="t-ghichu">${escapeHtml(h.ghichu)}</div>` : ''}
+                                            <div class="t-thoigian">${escapeHtml(h.thoigian)}</div>
+                                        </div>`).join('');
+            }
+
+            // Reset khối đánh giá & góp ý về trạng thái ban đầu mỗi khi có 1 kết quả tra cứu mới
+            // (nếu không, đánh giá của lần tra cứu trước - kể cả trạng thái "đã gửi" - sẽ còn sót lại).
+            document.getElementById('formPhanHoi').style.display = '';
+            document.getElementById('phanHoiDaGui').style.display = 'none';
+            document.getElementById('phLoi').classList.remove('show');
+            document.getElementById('ph-noidung').value = '';
+            document.getElementById('ph-diem').value = '0';
+            _diemDangChon = 0;
+            veSao(0);
+
+            document.getElementById('ketQuaCard').classList.add('show');
+        }
+
+        /* ================= 11.5 CUSTOMER FEEDBACK ================= */
+        let _diemDangChon = 0;
+
+        (function initSao() {
+            const saoEls = document.querySelectorAll('#phSao .ph-star');
+            saoEls.forEach(el => {
+                const val = Number(el.dataset.val);
+                el.addEventListener('click', () => {
+                    _diemDangChon = val;
+                    document.getElementById('ph-diem').value = _diemDangChon;
+                    veSao(_diemDangChon);
+                });
+                el.addEventListener('mouseenter', () => veSao(val));
+            });
+            document.getElementById('phSao').addEventListener('mouseleave', () => veSao(_diemDangChon));
+        })();
+
+        function veSao(diem) {
+            document.querySelectorAll('#phSao .ph-star').forEach(el => {
+                el.classList.toggle('filled', Number(el.dataset.val) <= diem);
+            });
+        }
+
+        function setDangXuLyPhanHoi(dang) {
+            const btn = document.getElementById('btnGuiPhanHoi');
+            btn.disabled = dang;
+            btn.textContent = dang ? 'Đang gửi...' : 'Gửi phản hồi';
+        }
+
+        function guiPhanHoi(e) {
+            e.preventDefault();
+            const loiEl = document.getElementById('phLoi');
+            loiEl.classList.remove('show');
+
+            const noiDung = document.getElementById('ph-noidung').value.trim();
+            if (_diemDangChon < 1) {
+                loiEl.textContent = 'Vui lòng chọn số sao đánh giá.';
+                loiEl.classList.add('show');
+                return false;
+            }
+            if (!noiDung) {
+                loiEl.textContent = 'Vui lòng nhập nội dung góp ý.';
+                loiEl.classList.add('show');
+                return false;
+            }
+
+            const maHoSo = document.getElementById('kqMaHoSo').textContent.trim();
+            const hoTen = document.getElementById('kqHoTen').textContent.trim();
+            const sdt = document.getElementById('tc-sdt').value.trim();
+
+            setDangXuLyPhanHoi(true);
+            guiTin('GUI_PHAN_HOI', maHoSo, hoTen, sdt, String(_diemDangChon), noiDung);
+            return false;
+        }
+
+        function xuLyOkPhanHoi() {
+            setDangXuLyPhanHoi(false);
+            document.getElementById('formPhanHoi').style.display = 'none';
+            document.getElementById('phanHoiDaGui').style.display = 'block';
+        }
+
+        function hienLoiPhanHoi(msg) {
+            setDangXuLyPhanHoi(false);
+            const el = document.getElementById('phLoi');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+    </script>
+</body>
+</html>

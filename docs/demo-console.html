@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MySQL & Source · Nhóm 9</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6f8;
+        color: #132f43;
+        font: 15px/1.6 system-ui;
+      }
+      header {
+        background: #132f43;
+        color: white;
+        padding: 28px 40px;
+      }
+      header small {
+        color: #89cdbd;
+        letter-spacing: 2px;
+      }
+      h1 {
+        font-size: 27px;
+        margin: 6px 0;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 0 0 16px;
+      }
+      header p {
+        color: #b8ceda;
+        margin: 0;
+        font-size: 13px;
+      }
+      main {
+        max-width: 1450px;
+        margin: auto;
+        padding: 28px 35px;
+      }
+      .toolbar {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-bottom: 25px;
+      }
+      button,
+      a {
+        font: 600 13px system-ui;
+        background: #087f78;
+        color: white;
+        padding: 11px 16px;
+        border: 0;
+        border-radius: 8px;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .secondary {
+        background: white;
+        border: 1px solid #d5e1e6;
+        color: #132f43;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin: 24px 0;
+      }
+      .tabs button {
+        background: #e4edf0;
+        color: #365262;
+      }
+      .tabs button[aria-selected="true"] {
+        background: #132f43;
+        color: white;
+      }
+      .card {
+        background: white;
+        border: 1px solid #dfe7eb;
+        border-radius: 12px;
+        padding: 25px;
+        margin: 20px 0;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 13px;
+      }
+      td,
+      th {
+        padding: 12px 15px;
+        border-bottom: 1px solid #e1e8ec;
+        text-align: left;
+        white-space: nowrap;
+      }
+      th {
+        background: #eff5f6;
+        font-size: 12px;
+      }
+      td:first-child {
+        font-weight: 600;
+      }
+      .positive {
+        color: #087f78;
+        font-weight: 700;
+      }
+      .muted {
+        font-size: 12px;
+        color: #607a89;
+      }
+      #message {
+        color: #9e342a;
+      }
+      #source-layout {
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr);
+        gap: 18px;
+      }
+      #source-list button {
+        display: block;
+        width: 100%;
+        background: #edf4f5;
+        color: #132f43;
+        text-align: left;
+        margin-bottom: 8px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: #102a3c;
+        color: #e2edf2;
+        padding: 22px;
+        border-radius: 9px;
+        font:
+          14px/1.7 ui-monospace,
+          SFMono-Regular,
+          Consolas,
+          monospace;
+        overflow: auto;
+        max-height: 75vh;
+        margin: 0;
+      }
+      code.source-line {
+        display: block;
+        white-space: pre;
+      }
+      code .ln {
+        display: inline-block;
+        width: 45px;
+        color: #84a5b6;
+        user-select: none;
+        font-size: 11px;
+      }
+      #source-path {
+        font-size: 11px;
+        color: #627a87;
+        overflow-wrap: anywhere;
+      }
+      .sql {
+        white-space: pre-wrap;
+      }
+      select {
+        max-width: 100%;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 700px) {
+        main {
+          padding: 20px 12px;
+        }
+        header {
+          padding: 22px;
+        }
+        #source-layout {
+          grid-template-columns: 1fr;
+        }
+        table {
+          font-size: 11px;
+        }
+        .tabs button {
+          padding: 10px;
+        }
+        .card {
+          padding: 15px;
+        }
+      }
+      #counts {
+        font-size: 21px;
+      }
+      #counts td {
+        padding: 17px 18px;
+      }
+      #counts-table-head th {
+        font-size: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <small>COS141 / NHÓM 9 / SPRING BOOT & JPA</small>
+      <h1>Đối chiếu MySQL và giải thích source code</h1>
+      <p>
+        Database nhom09_enrollment · Dữ liệu đọc trực tiếp từ MySQL · Không chạy
+        câu lệnh ghi dữ liệu tại màn hình này
+      </p>
+    </header>
+    <main>
+      <div class="toolbar">
+        <button id="refresh">Cập nhật dữ liệu</button
+        ><button id="baseline" class="secondary">Lấy mốc trước demo</button
+        ><button id="mark-rollback" class="secondary">
+          Ghi mốc sau rollback</button
+        ><button id="mark-commit" class="secondary">Ghi mốc sau commit</button
+        ><a href="http://localhost:5088/thamgia.html" class="secondary"
+          >Mở ứng dụng</a
+        ><span id="updated" class="muted"></span>
+      </div>
+      <p id="message" role="alert"></p>
+      <nav class="tabs" aria-label="Nội dung kiểm chứng">
+        <button data-tab="data" aria-selected="true">Dữ liệu & rollback</button
+        ><button data-tab="schema">Schema & khóa ngoại</button
+        ><button data-tab="sql">SQL đối chiếu</button
+        ><button data-tab="source">Source code</button>
+      </nav>
+      <section id="tab-data">
+        <div class="card">
+          <h2>Số bản ghi và kết quả giao dịch</h2>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bảng MySQL</th>
+                  <th>Mốc trước demo</th>
+                  <th>Hiện tại</th>
+                  <th>Chênh lệch</th>
+                </tr>
+              </thead>
+              <tbody id="counts"></tbody>
+            </table>
+          </div>
+          <p class="muted">
+            Rollback: cả bốn số đếm giữ nguyên. Commit mẫu: +1 yêu cầu, +2 chi
+            tiết, +1 người thụ hưởng, +1 nhật ký. Khoảng trống ID không phải
+            bằng chứng lưu dở.
+          </p>
+        </div>
+        <div id="records"></div>
+      </section>
+      <section id="tab-schema" hidden>
+        <div class="card">
+          <h2>Quan hệ khóa ngoại thực tế</h2>
+          <div id="relations" class="scroll"></div>
+        </div>
+        <div class="card">
+          <h2>Cột và kiểu dữ liệu</h2>
+          <div id="columns" class="scroll"></div>
+        </div>
+      </section>
+      <section id="tab-sql" hidden>
+        <div class="card">
+          <h2>Đếm bản ghi để so sánh trước và sau lỗi</h2>
+          <pre class="sql">
+SELECT 'orders', COUNT(*) FROM nb_order
+UNION ALL SELECT 'details', COUNT(*) FROM nb_order_detail
+UNION ALL SELECT 'beneficiaries', COUNT(*) FROM nb_beneficiary
+UNION ALL SELECT 'audits', COUNT(*) FROM nb_order_audit;</pre
+          >
+        </div>
+        <div class="card">
+          <h2>Kiểm tra Order–OrderDetail và snapshot</h2>
+          <pre class="sql">
+SELECT o.id, o.application_number, o.status, o.payment_status,
+       d.product_code, d.quantity, d.sum_assured,
+       d.installment_premium, d.tariff_version
+FROM nb_order o JOIN nb_order_detail d ON d.order_id = o.id
+WHERE o.id = (SELECT MAX(id) FROM nb_order)
+ORDER BY d.id;</pre
+          >
+          <p class="muted">
+            quote_id UNIQUE chống ghi trùng. order_id là khóa ngoại, mỗi quyền
+            lợi có quantity = 1.
+          </p>
+        </div>
+      </section>
+      <section id="tab-source" hidden>
+        <div id="source-layout">
+          <aside id="source-list"></aside>
+          <div>
+            <p id="source-path"></p>
+            <pre id="source-content"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        esc = (s) =>
+          String(s ?? "").replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+      const labels = {
+        orders: "nb_order",
+        details: "nb_order_detail",
+        beneficiaries: "nb_beneficiary",
+        audits: "nb_order_audit",
+      };
+      let baseline = null,
+        current = null,
+        rollback = null,
+        committed = null;
+      const table = (headers, rows) =>
+        "<table><thead><tr>" +
+        headers.map((h) => "<th>" + esc(h) + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        rows
+          .map(
+            (r) =>
+              "<tr>" +
+              r.map((x) => "<td>" + esc(x) + "</td>").join("") +
+              "</tr>",
+          )
+          .join("") +
+        "</tbody></table>";
+      async function get(path) {
+        const r = await fetch(path, { cache: "no-store" });
+        if (!r.ok)
+          throw new Error(
+            "Không đọc được dữ liệu. Kiểm tra Docker/MySQL và thử lại.",
+          );
+        return r.json();
+      }
+      function renderCounts() {
+        if (!current) return;
+        const table = $("counts").closest("table");
+        table.querySelector("thead").id = "counts-table-head";
+        table.querySelector("thead").innerHTML =
+          "<tr><th>Bảng MySQL</th><th>Trước gửi</th><th>Sau rollback</th><th>Sau commit</th><th>Delta</th></tr>";
+        $("counts").innerHTML = Object.keys(labels)
+          .map(
+            (k) =>
+              "<tr><td>" +
+              labels[k] +
+              "</td><td>" +
+              baseline[k] +
+              "</td><td>" +
+              (rollback ? rollback[k] : "—") +
+              "</td><td>" +
+              (committed ? committed[k] : "—") +
+              '</td><td class="positive">' +
+              ((committed || current.counts)[k] - baseline[k]) +
+              "</td></tr>",
+          )
+          .join("");
+      }
+      async function refresh() {
+        const b = $("refresh");
+        b.disabled = true;
+        try {
+          current = await get("/data");
+          baseline ??= { ...current.counts };
+          renderCounts();
+          $("updated").textContent = "Cập nhật: " + current.updatedAt;
+          $("message").textContent = "";
+          const configs = [
+            [
+              "Yêu cầu gần nhất",
+              "orders",
+              [
+                "id",
+                "application_number",
+                "status",
+                "payment_status",
+                "installment_premium",
+              ],
+            ],
+            [
+              "Chi tiết quyền lợi của yêu cầu gần nhất",
+              "details",
+              [
+                "id",
+                "order_id",
+                "product_code",
+                "quantity",
+                "sum_assured",
+                "installment_premium",
+                "tariff_version",
+              ],
+            ],
+            [
+              "Người thụ hưởng",
+              "beneficiaries",
+              ["id", "order_id", "full_name", "relationship", "percentage"],
+            ],
+            [
+              "Nhật ký cùng giao dịch",
+              "audits",
+              ["id", "order_id", "actor", "event", "occurred_at"],
+            ],
+          ];
+          $("records").innerHTML = configs
+            .map(
+              ([title, key, heads]) =>
+                '<div class="card"><h2>' +
+                title +
+                '</h2><div class="scroll">' +
+                table(heads, current[key]) +
+                "</div></div>",
+            )
+            .join("");
+        } catch (e) {
+          $("message").textContent = e.message;
+        } finally {
+          b.disabled = false;
+        }
+      }
+      async function source(file) {
+        const d = await get("/source?file=" + encodeURIComponent(file));
+        $("source-path").textContent = d.path;
+        $("source-content").innerHTML = d.content
+          .split("\n")
+          .map(
+            (s, i) =>
+              '<code class="source-line"><span class="ln">' +
+              (i + 1) +
+              "</span>" +
+              esc(s) +
+              "</code>",
+          )
+          .join("");
+      }
+      async function tab(name) {
+        document
+          .querySelectorAll('[id^="tab-"]')
+          .forEach((s) => (s.hidden = s.id !== "tab-" + name));
+        document
+          .querySelectorAll("[data-tab]")
+          .forEach((b) =>
+            b.setAttribute("aria-selected", String(b.dataset.tab === name)),
+          );
+        try {
+          if (name === "schema") {
+            const d = await get("/schema");
+            $("relations").innerHTML = table(
+              ["Bảng", "Cột", "Tham chiếu bảng", "Tham chiếu cột"],
+              d.relations,
+            );
+            $("columns").innerHTML = table(
+              ["Bảng", "Cột", "Kiểu", "NULL", "Khóa"],
+              d.columns,
+            );
+          }
+          if (name === "source" && !$("source-list").children.length) {
+            const files = await get("/sources");
+            $("source-list").innerHTML = files
+              .map(
+                (f) =>
+                  '<button data-file="' + esc(f) + '">' + esc(f) + "</button>",
+              )
+              .join("");
+            await source(
+              new URLSearchParams(location.search).get("source") ||
+                "OrderService.java",
+            );
+          }
+        } catch (e) {
+          $("message").textContent = e.message;
+        }
+      }
+      document.querySelector(".tabs").onclick = (e) => {
+        const b = e.target.closest("[data-tab]");
+        if (b) tab(b.dataset.tab);
+      };
+      $("source-list").onclick = (e) => {
+        const b = e.target.closest("[data-file]");
+        if (b)
+          source(b.dataset.file).catch(
+            (e) => ($("message").textContent = e.message),
+          );
+      };
+      $("refresh").onclick = refresh;
+      $("mark-rollback").onclick = async () => {
+        await refresh();
+        if (current) {
+          rollback = { ...current.counts };
+          renderCounts();
+        }
+      };
+      $("mark-commit").onclick = async () => {
+        await refresh();
+        if (current) {
+          committed = { ...current.counts };
+          renderCounts();
+        }
+      };
+      $("baseline").onclick = async () => {
+        await refresh();
+        if (current) {
+          baseline = { ...current.counts };
+          rollback = null;
+          committed = null;
+          renderCounts();
+        }
+      };
+      refresh();
+      if (new URLSearchParams(location.search).has("source")) tab("source");
+    </script>
+  </body>
+</html>

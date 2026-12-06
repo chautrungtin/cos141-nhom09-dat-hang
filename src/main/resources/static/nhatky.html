@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Nhật ký hệ thống</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .filter-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-row .field {
+            margin-bottom: 0;
+        }
+
+        .nk-module-pill {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            background: var(--blue-soft);
+            color: var(--blue-dark);
+        }
+
+        .nk-empty {
+            text-align: center;
+            color: var(--text-mute);
+            font-size: 13px;
+            padding: 30px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Nhật ký hệ thống</div>
+</div>
+
+            <div id="khongCoQuyen" style="display:none;" class="list-card">
+                <div class="nk-empty">Chỉ Quản trị viên mới có quyền xem nhật ký hệ thống.</div>
+            </div>
+
+            <div id="khoiNhatKy">
+                <div class="list-card">
+                    <div class="filter-row">
+                        <div class="field">
+                            <label>Từ khóa</label>
+                            <input type="text" id="f-tukhoa" placeholder="Người thực hiện, đối tượng, chi tiết...">
+                        </div>
+                        <div class="field">
+                            <label>Module</label>
+                            <select id="f-module">
+                                <option value="">Tất cả</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Từ ngày</label>
+                            <input type="date" id="f-tungay">
+                        </div>
+                        <div class="field">
+                            <label>Đến ngày</label>
+                            <input type="date" id="f-denngay">
+                        </div>
+                        <button class="btn btn-primary" onclick="timNhatKy()">Lọc</button>
+                        <button class="btn btn-outline" onclick="xoaBoLoc()">Xóa lọc</button>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width:150px">Thời gian</th>
+                                    <th>Người thực hiện</th>
+                                    <th style="width:120px">Module</th>
+                                    <th>Hành động</th>
+                                    <th>Đối tượng</th>
+                                    <th>Chi tiết</th>
+                                </tr>
+                            </thead>
+                            <tbody id="nk-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        /* ================= TẢI DANH SÁCH MODULE ================= */
+        async function taiDanhSachModule() {
+            try {
+                const list = await goiBridge('LayDanhSachModuleNhatKy');
+                const sel = document.getElementById('f-module');
+                (list || []).forEach(m => {
+                    const opt = document.createElement('option');
+                    opt.value = m; opt.textContent = m;
+                    sel.appendChild(opt);
+                });
+            } catch (e) {
+                // Không chặn trang nếu lỗi tải combobox module.
+            }
+        }
+
+        /* ================= TÌM / TẢI NHẬT KÝ ================= */
+        async function timNhatKy() {
+            const tbody = document.getElementById('nk-tbody');
+            tbody.innerHTML = '<tr><td colspan="6" class="nk-empty">Đang tải...</td></tr>';
+            try {
+                const list = await goiBridge('LayNhatKyHeThong',
+                    document.getElementById('f-tukhoa').value.trim(),
+                    document.getElementById('f-module').value,
+                    document.getElementById('f-tungay').value,
+                    document.getElementById('f-denngay').value);
+
+                if (list && list.error) {
+                    document.getElementById('khoiNhatKy').style.display = 'none';
+                    document.getElementById('khongCoQuyen').style.display = '';
+                    return;
+                }
+
+                if (!list || list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="nk-empty">Không có nhật ký phù hợp.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = list.map(n => `
+                    <tr>
+                        <td>${escapeHtml(n.thoigian)}</td>
+                        <td>${escapeHtml(n.nguoithuchien)} <span style="color:var(--text-mute);font-size:11.5px;">(${escapeHtml(n.vaitro)})</span></td>
+                        <td><span class="nk-module-pill">${escapeHtml(n.module)}</span></td>
+                        <td>${escapeHtml(n.hanhdong)}</td>
+                        <td>${escapeHtml(n.doituong)}</td>
+                        <td>${escapeHtml(n.chitiet)}</td>
+                    </tr>`).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="6" class="nk-empty">Không tải được nhật ký: ${escapeHtml(e.message)}</td></tr>`;
+            }
+        }
+
+        function xoaBoLoc() {
+            document.getElementById('f-tukhoa').value = '';
+            document.getElementById('f-module').value = '';
+            document.getElementById('f-tungay').value = '';
+            document.getElementById('f-denngay').value = '';
+            timNhatKy();
+        }
+
+        /* ================= INIT ================= */
+        renderSidebar();
+        taiDanhSachModule();
+        timNhatKy();
+    </script>
+</body>
+</html>

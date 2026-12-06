@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Xử Lý Hồ Sơ</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* ==== Thẻ thống kê (giống Tổng quan) ==== */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 18px 20px;
+        }
+
+            .stat-card .stat-label {
+                font-size: 12.5px;
+                color: var(--text-mute);
+                font-weight: 600;
+                margin-bottom: 8px;
+            }
+
+            .stat-card .stat-value {
+                font-size: 26px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        /* ==== Danh sách hồ sơ ==== */
+        .list-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 22px 24px;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+            .filter-row input {
+                flex: 1;
+                padding: 9px 11px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font-size: 13.5px;
+            }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--text-mute);
+            padding: 30px 12px;
+        }
+
+        .hs-pill {
+            font-size: 11.5px;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .hs-pill.cho {
+                background: var(--blue-soft);
+                color: var(--blue);
+            }
+
+            .hs-pill.dangxem {
+                background: #fff8e6;
+                color: #a5760a;
+            }
+
+            .hs-pill.bosung {
+                background: #fdf1e7;
+                color: #c2660a;
+            }
+
+            .hs-pill.duyet {
+                background: var(--green-soft);
+                color: var(--green);
+            }
+
+            .hs-pill.tuchoi {
+                background: #fdeaea;
+                color: #c0392b;
+            }
+
+            .hs-pill.hopdong {
+                background: var(--blue-soft);
+                color: var(--blue);
+            }
+
+        .tl-pill {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .tl-pill.daxacminh {
+                background: var(--green-soft);
+                color: var(--green);
+            }
+
+            .tl-pill.chuaxacminh {
+                background: #eef0f6;
+                color: #697089;
+            }
+
+            .tl-pill.cuphienban {
+                background: #fdf1e7;
+                color: #c2660a;
+            }
+
+        .tl-select {
+            padding: 5px 7px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 12px;
+            background: #fff;
+        }
+
+        /* ==== Modal Xử lý hồ sơ ==== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,27,61,0.45);
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+            padding: 24px;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .modal-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 40px rgba(15,27,61,0.22);
+            width: 620px;
+            max-width: 96vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px 26px 20px 26px;
+        }
+
+            .modal-card h3 {
+                margin: 0 0 18px 0;
+                font-size: 16px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 6px;
+            padding-top: 16px;
+        }
+
+        .field-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-error.show {
+                display: block;
+            }
+
+        .field-ok {
+            display: none;
+            background: var(--green-soft);
+            color: var(--green);
+            border: 1px solid #b7e4c7;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-ok.show {
+                display: block;
+            }
+
+        .summary-mini {
+            background: #f6f7fb;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 12.5px;
+            margin-bottom: 18px;
+        }
+
+            .summary-mini div {
+                padding: 3px 0;
+            }
+
+            .summary-mini b {
+                color: var(--text);
+            }
+
+        .xl-section {
+            margin-bottom: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+            .xl-section h4 {
+                margin: 0 0 12px 0;
+                font-size: 13.5px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+
+        .timeline-item {
+            display: flex;
+            gap: 10px;
+            font-size: 12.5px;
+        }
+
+            .timeline-item .dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: var(--blue);
+                margin-top: 5px;
+                flex: none;
+            }
+
+            .timeline-item .content {
+                flex: 1;
+            }
+
+            .timeline-item .meta {
+                color: var(--text-mute);
+                font-size: 11.5px;
+                margin-top: 2px;
+            }
+
+        .row-actions {
+            display: flex;
+            gap: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <!-- MODAL: XỬ LÝ HỒ SƠ (dành cho admin/quản lý duyệt) -->
+    <div class="modal-overlay" id="modalXuLy">
+        <div class="modal-card">
+            <h3>Xử lý hồ sơ</h3>
+            <div class="summary-mini" id="xl-noidung">Đang tải...</div>
+
+            <div class="xl-section">
+                <h4>Cập nhật trạng thái</h4>
+                <div id="xlTrangThaiError" class="field-error"></div>
+                <div id="xlTrangThaiOk" class="field-ok"></div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Trạng thái mới</label>
+                        <select id="xl-trangthai"></select>
+                    </div>
+                    <div class="field">
+                        <label>Ghi chú</label>
+                        <input type="text" id="xl-ghichu" placeholder="Ví dụ: cần bổ sung CMND rõ nét hơn...">
+                    </div>
+                </div>
+                <div class="modal-actions" style="border-top:none; padding-top:0; margin-top:0;">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnCapNhatTrangThai" onclick="capNhatTrangThai()">Cập nhật trạng thái</button>
+                </div>
+            </div>
+
+            <div class="xl-section">
+                <h4>Gán người phụ trách</h4>
+                <div id="xlPhuTrachError" class="field-error"></div>
+                <div id="xlPhuTrachOk" class="field-ok"></div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Người thẩm định</label>
+                        <select id="xl-nguoithamdinh"><option value="">-- Chưa gán --</option></select>
+                    </div>
+                    <div class="field">
+                        <label>Người quản lý</label>
+                        <select id="xl-nguoiquanly"><option value="">-- Chưa gán --</option></select>
+                    </div>
+                </div>
+                <div class="modal-actions" style="border-top:none; padding-top:0; margin-top:0;">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnCapNhatPhuTrach" onclick="capNhatNguoiPhuTrach()">Lưu người phụ trách</button>
+                </div>
+            </div>
+
+            <div class="xl-section">
+                <h4>Lịch sử xử lý</h4>
+                <div class="timeline" id="xl-lichsu">Đang tải...</div>
+            </div>
+
+            <div class="xl-section">
+                <h4>Tài liệu đính kèm</h4>
+                <div id="xlTaiLieuError" class="field-error"></div>
+                <div id="xlTaiLieuOk" class="field-ok"></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tên file</th>
+                                <th>Loại tài liệu</th>
+                                <th>Phiên bản</th>
+                                <th>Ngày tải</th>
+                                <th>Xác minh</th>
+                                <th style="width:150px">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="xl-tailieu-tbody"><tr class="empty-row"><td colspan="6">Đang tải...</td></tr></tbody>
+                    </table>
+                </div>
+                <div style="font-size:11.5px;color:var(--text-mute);margin-top:8px;">
+                    Tài liệu được lưu trong kho nội bộ (thư mục riêng theo từng hồ sơ trên máy chủ ứng dụng), không truy cập trực tiếp qua trình duyệt.
+                    Khi tải lại file cùng tên, hệ thống tự giữ lại các phiên bản cũ để tra cứu.
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalXuLy()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Xử lý hồ sơ yêu cầu bảo hiểm</div>
+</div>
+
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Tổng số hồ sơ</div>
+                    <div class="stat-value" id="ds-st-tong">–</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Đang xử lý</div>
+                    <div class="stat-value" id="ds-st-dangxuly">–</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Đã duyệt</div>
+                    <div class="stat-value" id="ds-st-duyet">–</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Từ chối</div>
+                    <div class="stat-value" id="ds-st-tuchoi">–</div>
+                </div>
+            </div>
+
+            <div class="list-card">
+                <div class="filter-row">
+                    <input type="text" id="ds-search" placeholder="Tìm theo mã hồ sơ, tên người được bảo hiểm..." onkeydown="if(event.key==='Enter') timKiemDanhSach()">
+                    <button class="btn btn-outline" onclick="timKiemDanhSach()">🔍 Tìm kiếm</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr><th>Mã hồ sơ</th><th>Khách hàng</th><th>Sản phẩm</th><th>Số tiền</th><th>Ngày tạo</th><th>Trạng thái</th><th style="width:100px">Hành động</th></tr>
+                        </thead>
+                        <tbody id="ds-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function formatNgay(iso) {
+            if (!iso) return '';
+            const p = (iso.split(' ')[0] || '').split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+        }
+
+        function formatNgayGio(iso) {
+            if (!iso) return '';
+            const [ngay, gio] = iso.split(' ');
+            const p = (ngay || '').split('-');
+            const ngayVN = p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : ngay;
+            return gio ? `${ngayVN} ${gio}` : ngayVN;
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function hsPillClass(trangThai) {
+            switch (trangThai) {
+                case 'Chờ thẩm định': return 'cho';
+                case 'Đang thẩm định': return 'dangxem';
+                case 'Yêu cầu bổ sung': return 'bosung';
+                case 'Đã duyệt': return 'duyet';
+                case 'Từ chối': return 'tuchoi';
+                case 'Đã phát hành hợp đồng': return 'hopdong';
+                default: return 'cho';
+            }
+        }
+
+        /* ================= DANH SÁCH HỒ SƠ ================= */
+        const DS_TRANG_THAI_DA_XONG = ['Đã duyệt', 'Từ chối', 'Đã phát hành hợp đồng'];
+
+        function timKiemDanhSach() {
+            loadDanhSachHoSo(document.getElementById('ds-search').value.trim());
+        }
+
+        async function loadDanhSachHoSo(tuKhoa) {
+            try {
+                const ds = await goiBridge('TimHoSo', tuKhoa || '');
+                renderThongKeDanhSach(ds);
+                renderBangDanhSach(ds);
+            } catch (e) {
+                showToast('Không tải được danh sách hồ sơ: ' + e.message, true);
+            }
+        }
+
+        function renderThongKeDanhSach(list) {
+            list = list || [];
+            const tong = list.length;
+            const duyet = list.filter(h => h.trangthai === 'Đã duyệt').length;
+            const tuchoi = list.filter(h => h.trangthai === 'Từ chối').length;
+            const dangxuly = list.filter(h => !DS_TRANG_THAI_DA_XONG.includes(h.trangthai)).length;
+            document.getElementById('ds-st-tong').textContent = tong;
+            document.getElementById('ds-st-dangxuly').textContent = dangxuly;
+            document.getElementById('ds-st-duyet').textContent = duyet;
+            document.getElementById('ds-st-tuchoi').textContent = tuchoi;
+        }
+
+        function renderBangDanhSach(list) {
+            const tbody = document.getElementById('ds-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Chưa có hồ sơ nào cần xử lý.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(h => `
+                        <tr>
+                            <td>${escapeHtml(h.mahoso)}</td>
+                            <td>${escapeHtml(h.hoten)}</td>
+                            <td>${escapeHtml(h.sanpham)}</td>
+                            <td>${escapeHtml(h.sotien)}</td>
+                            <td>${formatNgay(h.ngaytao)}</td>
+                            <td><span class="hs-pill ${hsPillClass(h.trangthai)}">${escapeHtml(h.trangthai)}</span></td>
+                            <td class="row-actions">
+                                <button class="btn btn-outline btn-sm" onclick="moModalXuLy('${h.mahoso}')">Xử lý</button>
+                                ${h.trangthai === 'Đã duyệt'
+                                    ? `<button class="btn btn-primary btn-sm" onclick="phatHanhHopDong('${h.mahoso}')">📄 Phát hành hợp đồng</button>`
+                                    : ''}
+                            </td>
+                        </tr>`).join('');
+        }
+
+        /// Bước "Hồ sơ đã duyệt -> Hợp đồng" trong quy trình xuyên suốt: tạo hợp đồng
+        /// thẳng từ hồ sơ, không bắt nhập lại tay, rồi mở luôn màn Hợp đồng vừa tạo.
+        async function phatHanhHopDong(maHoSo) {
+            if (!confirm('Phát hành hợp đồng từ hồ sơ ' + maHoSo + '?\nHồ sơ sẽ chuyển sang trạng thái "Đã phát hành hợp đồng".')) return;
+            try {
+                const ket = await goiBridge('TaoHopDongTuHoSo', maHoSo);
+                if (ket.success) {
+                    showToast('Đã phát hành hợp đồng ' + ket.maHopDong, false);
+                    location.href = 'hopdong.html?q=' + encodeURIComponent(ket.maHopDong);
+                } else {
+                    showToast(ket.message || 'Không phát hành được hợp đồng.');
+                }
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            }
+        }
+
+        /* ================= TÀI KHOẢN (dùng cho gán người phụ trách) ================= */
+        let taiKhoanList = [];
+        async function loadTaiKhoanList() {
+            try {
+                taiKhoanList = await goiBridge('LayDanhSachTaiKhoan');
+            } catch (e) {
+                taiKhoanList = [];
+            }
+        }
+
+        function renderChonTaiKhoan(selectId, hoTenDangChon) {
+            const el = document.getElementById(selectId);
+            const options = taiKhoanList
+                .map(tk => `<option value="${escapeHtml(tk.hoten)}" ${tk.hoten === hoTenDangChon ? 'selected' : ''}>${escapeHtml(tk.hoten)} (${escapeHtml(tk.vaitro)})</option>`)
+                .join('');
+            el.innerHTML = '<option value="">-- Chưa gán --</option>' + options;
+            // Nếu người đang gán không còn nằm trong danh sách tài khoản hiện tại (VD: tài khoản đã bị xoá),
+            // vẫn thêm 1 option riêng để không mất thông tin hiện có.
+            if (hoTenDangChon && ![...el.options].some(o => o.value === hoTenDangChon)) {
+                el.insertAdjacentHTML('beforeend', `<option value="${escapeHtml(hoTenDangChon)}" selected>${escapeHtml(hoTenDangChon)} (?)</option>`);
+            }
+        }
+
+        /* ================= MODAL: XỬ LÝ HỒ SƠ ================= */
+        let maHoSoDangXuLy = null;
+
+        async function moModalXuLy(maHoSo) {
+            maHoSoDangXuLy = maHoSo;
+            document.getElementById('xl-noidung').textContent = 'Đang tải...';
+            document.getElementById('xl-lichsu').textContent = 'Đang tải...';
+            document.getElementById('xlTrangThaiError').classList.remove('show');
+            document.getElementById('xlTrangThaiOk').classList.remove('show');
+            document.getElementById('xlPhuTrachError').classList.remove('show');
+            document.getElementById('xlPhuTrachOk').classList.remove('show');
+            document.getElementById('modalXuLy').classList.add('show');
+
+            if (taiKhoanList.length === 0) await loadTaiKhoanList();
+
+            try {
+                const hs = await goiBridge('LayHoSoTheoMa', maHoSo);
+                if (!hs) {
+                    document.getElementById('xl-noidung').textContent = 'Không tìm thấy hồ sơ này trong hệ thống.';
+                    return;
+                }
+
+                document.getElementById('xl-noidung').innerHTML = `
+                            <div><b>Mã hồ sơ:</b> ${escapeHtml(hs.mahoso)}</div>
+                            <div><b>Người được bảo hiểm:</b> ${escapeHtml(hs.hoten)}</div>
+                            <div><b>SĐT:</b> ${escapeHtml(hs.sdt)}</div>
+                            <div><b>Sản phẩm:</b> ${escapeHtml(hs.sanpham)}</div>
+                            <div><b>Kế hoạch:</b> ${escapeHtml(hs.plan)}</div>
+                            <div><b>Số tiền bảo hiểm:</b> ${escapeHtml(hs.sotien)}</div>
+                            <div><b>Ngày tạo:</b> ${formatNgay(hs.ngaytao)}</div>
+                            <div><b>Trạng thái hiện tại:</b> <span class="hs-pill ${hsPillClass(hs.trangthai)}">${escapeHtml(hs.trangthai)}</span></div>`;
+
+                const selTrangThai = document.getElementById('xl-trangthai');
+                selTrangThai.innerHTML = window._dsTrangThaiHoSo.map(tt =>
+                    `<option value="${escapeHtml(tt)}" ${tt === hs.trangthai ? 'selected' : ''}>${escapeHtml(tt)}</option>`).join('');
+                document.getElementById('xl-ghichu').value = '';
+
+                renderChonTaiKhoan('xl-nguoithamdinh', hs.nguoithamdinh);
+                renderChonTaiKhoan('xl-nguoiquanly', hs.nguoiquanly);
+
+                await taiVaHienLichSu(maHoSo);
+                await taiVaHienTaiLieu(maHoSo);
+            } catch (e) {
+                document.getElementById('xl-noidung').textContent = 'Lỗi tải chi tiết hồ sơ: ' + e.message;
+            }
+        }
+
+        async function taiVaHienLichSu(maHoSo) {
+            const el = document.getElementById('xl-lichsu');
+            try {
+                const list = await goiBridge('LayLichSuHoSo', maHoSo);
+                if (!list || list.length === 0) {
+                    el.textContent = 'Chưa có lịch sử xử lý.';
+                    return;
+                }
+                el.innerHTML = list.map(h => `
+                            <div class="timeline-item">
+                                <div class="dot"></div>
+                                <div class="content">
+                                    <div>${h.trangthai ? `<b>${escapeHtml(h.trangthai)}</b> — ` : ''}${escapeHtml(h.ghichu)}</div>
+                                    <div class="meta">${escapeHtml(h.nguoithuchien)} • ${formatNgayGio(h.thoigian)}</div>
+                                </div>
+                            </div>`).join('');
+            } catch (e) {
+                el.textContent = 'Lỗi tải lịch sử: ' + e.message;
+            }
+        }
+
+        function dongModalXuLy() {
+            document.getElementById('modalXuLy').classList.remove('show');
+            maHoSoDangXuLy = null;
+        }
+
+        /* ================= 8. TÀI LIỆU ĐÍNH KÈM (phân loại / xác minh / phiên bản) ================= */
+        let danhSachLoaiTaiLieu = [];
+
+        async function taiVaHienTaiLieu(maHoSo) {
+            const tbody = document.getElementById('xl-tailieu-tbody');
+            document.getElementById('xlTaiLieuError').classList.remove('show');
+            document.getElementById('xlTaiLieuOk').classList.remove('show');
+
+            if (danhSachLoaiTaiLieu.length === 0) {
+                try { danhSachLoaiTaiLieu = await goiBridge('LayDanhSachLoaiTaiLieu'); } catch (e) { danhSachLoaiTaiLieu = []; }
+            }
+
+            try {
+                const list = await goiBridge('LayTaiLieuTheoHoSo', maHoSo);
+                renderTaiLieu(list || []);
+            } catch (e) {
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="6">Lỗi tải tài liệu: ${escapeHtml(e.message)}</td></tr>`;
+            }
+        }
+
+        function renderTaiLieu(list) {
+            const tbody = document.getElementById('xl-tailieu-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Hồ sơ chưa có tài liệu đính kèm nào.</td></tr>';
+                return;
+            }
+
+            // Với mỗi tên file, phiên bản có số PhienBan lớn nhất là bản mới nhất - các bản còn lại được đánh dấu "cũ".
+            const banMoiNhatTheoTen = {};
+            list.forEach(t => {
+                if (!banMoiNhatTheoTen[t.tenfile] || t.phienban > banMoiNhatTheoTen[t.tenfile]) {
+                    banMoiNhatTheoTen[t.tenfile] = t.phienban;
+                }
+            });
+
+            function veSelectLoai(t) {
+                const rong = `<option value="" ${!t.loaitailieu ? 'selected' : ''}>-- Chưa phân loại --</option>`;
+                const cacTuyChon = danhSachLoaiTaiLieu.map(l =>
+                    `<option value="${escapeHtml(l)}" ${t.loaitailieu === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('');
+                return `<select class="tl-select" onchange="doiLoaiTaiLieu(${t.id}, this.value)">${rong}${cacTuyChon}</select>`;
+            }
+
+            tbody.innerHTML = list.map(t => {
+                const laBanCu = t.phienban < banMoiNhatTheoTen[t.tenfile];
+                return `
+                        <tr>
+                            <td>
+                                <a href="#" onclick='moTepTaiLieu(${JSON.stringify(t.duongdan)}); return false;'>${escapeHtml(t.tenfile)}</a>
+                                ${laBanCu ? '<div><span class="tl-pill cuphienban">Phiên bản cũ</span></div>' : ''}
+                            </td>
+                            <td>${veSelectLoai(t)}</td>
+                            <td>v${t.phienban}</td>
+                            <td>${formatNgayGio(t.ngaytai)}</td>
+                            <td><span class="tl-pill ${t.daxacminh ? 'daxacminh' : 'chuaxacminh'}">${t.daxacminh ? 'Đã xác minh' : 'Chưa xác minh'}</span></td>
+                            <td class="row-actions">
+                                <button class="btn btn-outline btn-sm" onclick="toggleXacMinhTaiLieu(${t.id}, ${t.daxacminh})">${t.daxacminh ? 'Bỏ xác minh' : 'Xác minh'}</button>
+                                <button class="btn btn-outline btn-sm" onclick="xoaTaiLieuHienTai(${t.id})">Xóa</button>
+                            </td>
+                        </tr>`;
+            }).join('');
+        }
+
+        async function doiLoaiTaiLieu(id, loaiTaiLieu) {
+            try {
+                const ket = await goiBridge('CapNhatLoaiTaiLieu', JSON.stringify({ id, loaitailieu: loaiTaiLieu }));
+                if (!ket.success) { showToast(ket.message || 'Không thể cập nhật phân loại.'); return; }
+                showToast('Đã cập nhật phân loại tài liệu.', false);
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            }
+        }
+
+        async function toggleXacMinhTaiLieu(id, dangXacMinh) {
+            try {
+                const ket = await goiBridge('CapNhatXacMinhTaiLieu', JSON.stringify({ id, daxacminh: !dangXacMinh }));
+                if (!ket.success) { showToast(ket.message || 'Không thể cập nhật xác minh.'); return; }
+                showToast(!dangXacMinh ? 'Đã xác minh tài liệu.' : 'Đã bỏ xác minh.', false);
+                await taiVaHienTaiLieu(maHoSoDangXuLy);
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            }
+        }
+
+        async function xoaTaiLieuHienTai(id) {
+            try {
+                const ket = await goiBridge('XoaTaiLieuHoSo', id);
+                if (!ket.success) { showToast(ket.message || 'Không thể xóa tài liệu.'); return; }
+                showToast('Đã xóa bản ghi tài liệu.', false);
+                await taiVaHienTaiLieu(maHoSoDangXuLy);
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            }
+        }
+
+        async function moTepTaiLieu(duongDan) { webOpenFile(duongDan); }
+
+        async function capNhatTrangThai() {
+            if (!maHoSoDangXuLy) return;
+            document.getElementById('xlTrangThaiError').classList.remove('show');
+            document.getElementById('xlTrangThaiOk').classList.remove('show');
+
+            const trangThai = document.getElementById('xl-trangthai').value;
+            const ghiChu = document.getElementById('xl-ghichu').value.trim();
+
+            const btn = document.getElementById('btnCapNhatTrangThai');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+            try {
+                const ket = await goiBridge('CapNhatTrangThaiHoSo', JSON.stringify({
+                    mahoso: maHoSoDangXuLy, trangthai: trangThai, ghichu: ghiChu
+                }));
+                if (!ket.success) {
+                    const el = document.getElementById('xlTrangThaiError');
+                    el.textContent = ket.message || 'Không thể cập nhật trạng thái.';
+                    el.classList.add('show');
+                    return;
+                }
+                const elOk = document.getElementById('xlTrangThaiOk');
+                elOk.textContent = 'Đã cập nhật trạng thái.';
+                elOk.classList.add('show');
+                document.getElementById('xl-ghichu').value = '';
+
+                await moModalXuLy(maHoSoDangXuLy); // nạp lại chi tiết + lịch sử mới nhất
+                await loadDanhSachHoSo(document.getElementById('ds-search').value.trim()); // đồng bộ lại bảng + thống kê
+            } catch (err) {
+                const el = document.getElementById('xlTrangThaiError');
+                el.textContent = err.message;
+                el.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Cập nhật trạng thái';
+            }
+        }
+
+        async function capNhatNguoiPhuTrach() {
+            if (!maHoSoDangXuLy) return;
+            document.getElementById('xlPhuTrachError').classList.remove('show');
+            document.getElementById('xlPhuTrachOk').classList.remove('show');
+
+            const nguoiThamDinh = document.getElementById('xl-nguoithamdinh').value;
+            const nguoiQuanLy = document.getElementById('xl-nguoiquanly').value;
+
+            const btn = document.getElementById('btnCapNhatPhuTrach');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+            try {
+                const ket = await goiBridge('CapNhatNguoiPhuTrachHoSo', JSON.stringify({
+                    mahoso: maHoSoDangXuLy, nguoithamdinh: nguoiThamDinh, nguoiquanly: nguoiQuanLy
+                }));
+                if (!ket.success) {
+                    const el = document.getElementById('xlPhuTrachError');
+                    el.textContent = ket.message || 'Không thể cập nhật người phụ trách.';
+                    el.classList.add('show');
+                    return;
+                }
+                const elOk = document.getElementById('xlPhuTrachOk');
+                elOk.textContent = 'Đã lưu người phụ trách.';
+                elOk.classList.add('show');
+
+                await taiVaHienLichSu(maHoSoDangXuLy); // chỉ cần nạp lại lịch sử (thông tin trên vẫn giữ nguyên)
+            } catch (err) {
+                const el = document.getElementById('xlPhuTrachError');
+                el.textContent = err.message;
+                el.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu người phụ trách';
+            }
+        }
+
+        /* ================= INIT ================= */
+        window._dsTrangThaiHoSo = [];
+        async function khoiTao() {
+            renderSidebar();
+            try {
+                window._dsTrangThaiHoSo = await goiBridge('LayDanhSachTrangThaiHoSo');
+            } catch (e) {
+                window._dsTrangThaiHoSo = ['Chờ thẩm định', 'Đang thẩm định', 'Yêu cầu bổ sung', 'Đã duyệt', 'Từ chối', 'Đã phát hành hợp đồng'];
+            }
+            await loadTaiKhoanList();
+            // Nếu được điều hướng tới kèm ?q=... (vd: từ Khách hàng 360° hoặc từ badge
+            // "Hồ sơ gốc" bên trang Hợp đồng) thì tự điền ô tìm kiếm và lọc luôn.
+            const q = new URLSearchParams(location.search).get('q');
+            if (q) document.getElementById('ds-search').value = q;
+            await loadDanhSachHoSo(q || '');
+        }
+        khoiTao();
+    </script>
+</body>
+</html>

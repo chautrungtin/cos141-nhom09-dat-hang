@@ -1,0 +1,191 @@
+{
+  "runId": "31dad73b-c7fc-409c-af9f-4b53bad09174",
+  "database": "nhom09_upgrade_demo",
+  "quoteId": "6dc05c12-5ab0-4b55-a891-e0cb99ab05ff",
+  "applicationNumber": "YC-20261206-8bda8147-1bbc-47be-815c-07252017a976",
+  "before": {
+    "database": "nhom09_upgrade_demo",
+    "counts": {
+      "orders": 1,
+      "details": 2,
+      "beneficiaries": 1,
+      "audits": 1
+    },
+    "updatedAt": "2026-12-06T11:57:31",
+    "orders": [
+      [
+        "2",
+        "YC-20261206-3c631cb3-c169-4379-a33d-04c8c51e0d83",
+        "SUBMITTED_PENDING_REVIEW",
+        "NOT_COLLECTED",
+        "6200000.00"
+      ]
+    ],
+    "details": [
+      [
+        "2",
+        "2",
+        "DEMO-LIFE",
+        "1",
+        "500000000.00",
+        "6000000.00",
+        "DEMO-V1"
+      ],
+      [
+        "3",
+        "2",
+        "DEMO-ACCIDENT",
+        "1",
+        "100000000.00",
+        "200000.00",
+        "DEMO-V1"
+      ]
+    ],
+    "beneficiaries": [
+      [
+        "1",
+        "2",
+        "Trần Hoài Bình (mẫu)",
+        "Vợ/chồng (mẫu)",
+        "100.00"
+      ]
+    ],
+    "audits": [
+      [
+        "1",
+        "2",
+        "admin",
+        "SUBMITTED_PENDING_REVIEW",
+        "2026-12-06 04:56:53.782746"
+      ]
+    ]
+  },
+  "rollback": {
+    "database": "nhom09_upgrade_demo",
+    "counts": {
+      "orders": 1,
+      "details": 2,
+      "beneficiaries": 1,
+      "audits": 1
+    },
+    "updatedAt": "2026-12-06T11:57:33",
+    "orders": [
+      [
+        "2",
+        "YC-20261206-3c631cb3-c169-4379-a33d-04c8c51e0d83",
+        "SUBMITTED_PENDING_REVIEW",
+        "NOT_COLLECTED",
+        "6200000.00"
+      ]
+    ],
+    "details": [
+      [
+        "2",
+        "2",
+        "DEMO-LIFE",
+        "1",
+        "500000000.00",
+        "6000000.00",
+        "DEMO-V1"
+      ],
+      [
+        "3",
+        "2",
+        "DEMO-ACCIDENT",
+        "1",
+        "100000000.00",
+        "200000.00",
+        "DEMO-V1"
+      ]
+    ],
+    "beneficiaries": [
+      [
+        "1",
+        "2",
+        "Trần Hoài Bình (mẫu)",
+        "Vợ/chồng (mẫu)",
+        "100.00"
+      ]
+    ],
+    "audits": [
+      [
+        "1",
+        "2",
+        "admin",
+        "SUBMITTED_PENDING_REVIEW",
+        "2026-12-06 04:56:53.782746"
+      ]
+    ]
+  },
+  "committed": {
+    "database": "nhom09_upgrade_demo",
+    "counts": {
+      "orders": 2,
+      "details": 4,
+      "beneficiaries": 2,
+      "audits": 2
+    },
+    "updatedAt": "2026-12-06T11:57:34",
+    "orders": [
+      [
+        "4",
+        "YC-20261206-8bda8147-1bbc-47be-815c-07252017a976",
+        "SUBMITTED_PENDING_REVIEW",
+        "NOT_COLLECTED",
+        "6200000.00"
+      ],
+      [
+        "2",
+        "YC-20261206-3c631cb3-c169-4379-a33d-04c8c51e0d83",
+        "SUBMITTED_PENDING_REVIEW",
+        "NOT_COLLECTED",
+        "6200000.00"
+      ]
+    ],
+    "details": [
+      [
+        "5",
+        "4",
+        "DEMO-LIFE",
+        "1",
+        "500000000.00",
+        "6000000.00",
+        "DEMO-V1"
+      ],
+      [
+        "6",
+        "4",
+        "DEMO-ACCIDENT",
+        "1",
+        "100000000.00",
+        "200000.00",
+        "DEMO-V1"
+      ]
+    ],
+    "beneficiaries": [
+      [
+        "2",
+        "4",
+        "Trần Hoài Bình (mẫu)",
+        "Vợ/chồng (mẫu)",
+        "100.00"
+      ]
+    ],
+    "audits": [
+      [
+        "2",
+        "4",
+        "admin",
+        "SUBMITTED_PENDING_REVIEW",
+        "2026-12-06 04:57:33.592436"
+      ]
+    ]
+  },
+  "delta": {
+    "orders": 1,
+    "details": 2,
+    "beneficiaries": 1,
+    "audits": 1
+  },
+  "errors": []
+}

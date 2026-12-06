@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Khách hàng</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .list-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 22px 24px;
+        }
+
+        .list-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+            .list-head h2 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--text-mute);
+            padding: 30px 12px;
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* MODAL dùng chung cho form Thêm/Sửa và hộp xác nhận Xóa */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,27,61,0.45);
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .modal-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 40px rgba(15,27,61,0.22);
+            width: 440px;
+            max-width: 92vw;
+            padding: 24px 26px 20px 26px;
+        }
+
+            .modal-card h3 {
+                margin: 0 0 18px 0;
+                font-size: 16px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 6px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .modal-confirm p {
+            font-size: 13.5px;
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0 0 4px 0;
+        }
+
+        .field-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-error.show {
+                display: block;
+            }
+    </style>
+    <link rel="stylesheet" href="creation-wizard.css">
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Khách hàng</div>
+</div>
+
+            <div class="list-card">
+                <div class="list-head">
+                    <h2>Danh sách khách hàng</h2>
+                    <button class="btn btn-primary btn-sm" onclick="moModalThem()">+ Thêm khách hàng</button>
+                </div>
+
+                <div class="search-row">
+                    <input type="text" id="kh-search" placeholder="Tìm theo tên hoặc số điện thoại..." onkeydown="if(event.key==='Enter') timKiem()">
+                    <button class="btn btn-outline" onclick="timKiem()">🔍 Tìm kiếm</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Họ và tên</th>
+                                <th>SĐT</th>
+                                <th>Ngày sinh</th>
+                                <th>Email</th>
+                                <th>Địa chỉ</th>
+                                <th style="width:120px">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kh-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL THÊM / SỬA -->
+    <div class="modal-overlay" id="modalForm">
+        <div class="modal-card">
+            <h3 id="modalFormTitle">Thêm khách hàng mới</h3>
+            <div id="formError" class="field-error"></div>
+            <form id="formKhachHang" onsubmit="return luuKhachHang(event)">
+                <input type="hidden" id="f-id">
+                <div class="field" data-step="1">
+                    <label>Họ và tên <span class="req">*</span></label>
+                    <input type="text" id="f-ten" required>
+                </div>
+                <div class="grid" data-step="1">
+                    <div class="field">
+                        <label>Số điện thoại</label>
+                        <input type="text" id="f-sdt" data-only-so="dienthoai" maxlength="11">
+                    </div>
+                    <div class="field">
+                        <label>Ngày sinh</label>
+                        <input type="date" id="f-ngaysinh">
+                    </div>
+                </div>
+                <div class="field" data-step="2">
+                    <label>Email</label>
+                    <input type="email" id="f-email">
+                </div>
+                <div class="field" data-step="2">
+                    <label>Địa chỉ</label>
+                    <input type="text" id="f-diachi">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalThem()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnLuuKh">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN XÓA -->
+    <div class="modal-overlay" id="modalXoa">
+        <div class="modal-card modal-confirm">
+            <h3>Xóa khách hàng?</h3>
+            <p>Bạn có chắc muốn xóa khách hàng <b id="xoaTenKh"></b>? Hành động này không thể hoàn tác.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalXoa()">Hủy</button>
+                <button type="button" class="btn btn-primary" id="btnXacNhanXoa" style="background:#e0424a" onclick="xoaKhachHangXacNhan()">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL LỊCH SỬ KHÁCH HÀNG (2.5 Customer History) -->
+    <div class="modal-overlay" id="modalLichSu">
+        <div class="modal-card" style="width:520px;">
+            <h3>Lịch sử — <span id="lsTenKh"></span></h3>
+            <div id="lsDanhSach" style="max-height:360px;overflow-y:auto;margin-bottom:6px;"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalLichSu()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL NGƯỜI THỤ HƯỞNG (2.4 Manage Beneficiary) -->
+    <div class="modal-overlay" id="modalThuHuong">
+        <div class="modal-card" style="width:640px;">
+            <h3>Người thụ hưởng — <span id="thTenKh"></span></h3>
+            <div id="thDanhSach" style="max-height:280px;overflow-y:auto;margin-bottom:14px;"></div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="moFormThuHuong()">+ Thêm người thụ hưởng</button>
+
+            <form id="formThuHuong" style="display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px;" onsubmit="return luuThuHuong(event)">
+                <input type="hidden" id="th-id">
+                <div id="thFormError" class="field-error"></div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Họ và tên <span class="req">*</span></label>
+                        <input type="text" id="th-hoten" required>
+                    </div>
+                    <div class="field">
+                        <label>Quan hệ với khách hàng</label>
+                        <input type="text" id="th-quanhe" placeholder="VD: Vợ/chồng, Con, Cha mẹ...">
+                    </div>
+                </div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Ngày sinh</label>
+                        <input type="date" id="th-ngaysinh">
+                    </div>
+                    <div class="field">
+                        <label>Giới tính</label>
+                        <select id="th-gioitinh"><option value="">-- Chọn --</option><option>Nữ</option><option>Nam</option></select>
+                    </div>
+                </div>
+                <div class="grid">
+                    <div class="field">
+                        <label>CMND/CCCD</label>
+                        <input type="text" id="th-cccd" data-only-so="cccd" maxlength="12">
+                    </div>
+                    <div class="field">
+                        <label>SĐT</label>
+                        <input type="text" id="th-sdt" data-only-so="dienthoai" maxlength="11">
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Tỉ lệ thụ hưởng (%)</label>
+                    <input type="text" id="th-tyle" data-only-so="tyle" maxlength="3" placeholder="VD: 50">
+                </div>
+                <div class="field">
+                    <label>Ghi chú</label>
+                    <textarea id="th-ghichu" rows="2"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongFormThuHuong()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnLuuTh">Lưu</button>
+                </div>
+            </form>
+
+            <div class="modal-actions" id="thActionsDong">
+                <button type="button" class="btn btn-outline" onclick="dongModalThuHuong()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL NGƯỜI ĐƯỢC BẢO HIỂM (2.3 Manage Insured Person) -->
+    <div class="modal-overlay" id="modalDuocBaoHiem">
+        <div class="modal-card" style="width:640px;">
+            <h3>Người được bảo hiểm — <span id="dbhTenKh"></span></h3>
+            <div id="dbhDanhSach" style="max-height:280px;overflow-y:auto;margin-bottom:14px;"></div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="moFormDuocBaoHiem()">+ Thêm người được bảo hiểm</button>
+
+            <form id="formDuocBaoHiem" style="display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px;" onsubmit="return luuDuocBaoHiem(event)">
+                <input type="hidden" id="dbh-id">
+                <div id="dbhFormError" class="field-error"></div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Họ và tên <span class="req">*</span></label>
+                        <input type="text" id="dbh-hoten" required>
+                    </div>
+                    <div class="field">
+                        <label>Quan hệ với khách hàng</label>
+                        <input type="text" id="dbh-quanhe" placeholder="VD: Bản thân, Vợ/chồng, Con...">
+                    </div>
+                </div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Ngày sinh</label>
+                        <input type="date" id="dbh-ngaysinh">
+                    </div>
+                    <div class="field">
+                        <label>Giới tính</label>
+                        <select id="dbh-gioitinh"><option value="">-- Chọn --</option><option>Nữ</option><option>Nam</option></select>
+                    </div>
+                </div>
+                <div class="grid">
+                    <div class="field">
+                        <label>CMND/CCCD</label>
+                        <input type="text" id="dbh-cccd" data-only-so="cccd" maxlength="12">
+                    </div>
+                    <div class="field">
+                        <label>SĐT</label>
+                        <input type="text" id="dbh-sdt" data-only-so="dienthoai" maxlength="11">
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Nghề nghiệp</label>
+                    <input type="text" id="dbh-nghenghiep">
+                </div>
+                <div class="field">
+                    <label>Ghi chú</label>
+                    <textarea id="dbh-ghichu" rows="2"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongFormDuocBaoHiem()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnLuuDbh">Lưu</button>
+                </div>
+            </form>
+
+            <div class="modal-actions" id="dbhActionsDong">
+                <button type="button" class="btn btn-outline" onclick="dongModalDuocBaoHiem()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function formatNgay(iso) {
+            if (!iso) return '';
+            const p = iso.split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+        }
+
+        /* ================= DANH SÁCH / TÌM KIẾM ================= */
+        let khachHangList = [];
+
+        async function loadKhachHang(tuKhoa) {
+            try {
+                khachHangList = await goiBridge('LayDanhSachKhachHang', tuKhoa || '');
+                renderTable(khachHangList);
+            } catch (e) {
+                showToast('Không tải được danh sách khách hàng: ' + e.message);
+            }
+        }
+
+        function timKiem() {
+            loadKhachHang(document.getElementById('kh-search').value.trim());
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById('kh-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="6">Không có khách hàng nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(kh => `
+                        <tr>
+                            <td>${escapeHtml(kh.ten)}</td>
+                            <td>${escapeHtml(kh.sdt)}</td>
+                            <td>${formatNgay(kh.ngaysinh)}</td>
+                            <td>${escapeHtml(kh.email)}</td>
+                            <td>${escapeHtml(kh.diachi)}</td>
+                            <td class="row-actions">
+                                <button class="btn btn-primary btn-sm" onclick='location.href="khachhang360.html?id="+${kh.id}'>360°</button>
+                                <button class="btn btn-primary btn-sm" onclick='location.href="index.html?khachHangId="+${kh.id}' title="Tạo hồ sơ yêu cầu bảo hiểm cho khách hàng này, tự điền sẵn thông tin">+ Hồ sơ</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalSua(${kh.id})'>Sửa</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalDuocBaoHiem(${kh.id}, ${JSON.stringify(kh.ten)})'>Người được BH</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalThuHuong(${kh.id}, ${JSON.stringify(kh.ten)})'>Người thụ hưởng</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalLichSu(${kh.id}, ${JSON.stringify(kh.ten)})'>Lịch sử</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalXoa(${kh.id}, ${JSON.stringify(kh.ten)})'>Xóa</button>
+                            </td>
+                        </tr>`).join('');
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        /* ================= MODAL THÊM / SỬA ================= */
+        function moModalThem() {
+            document.getElementById('modalFormTitle').textContent = 'Thêm khách hàng mới';
+            document.getElementById('formKhachHang').reset();
+            document.getElementById('f-id').value = '';
+            anLoiForm();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        function moModalSua(id) {
+            const kh = khachHangList.find(k => k.id === id);
+            if (!kh) return;
+            document.getElementById('modalFormTitle').textContent = 'Sửa thông tin khách hàng';
+            document.getElementById('f-id').value = kh.id;
+            document.getElementById('f-ten').value = kh.ten || '';
+            document.getElementById('f-sdt').value = kh.sdt || '';
+            document.getElementById('f-ngaysinh').value = kh.ngaysinh || '';
+            document.getElementById('f-email').value = kh.email || '';
+            document.getElementById('f-diachi').value = kh.diachi || '';
+            anLoiForm();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        function dongModalThem() {
+            document.getElementById('modalForm').classList.remove('show');
+        }
+
+        function hienLoiForm(msg) {
+            const el = document.getElementById('formError');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+        function anLoiForm() {
+            document.getElementById('formError').classList.remove('show');
+        }
+
+        async function luuKhachHang(e) {
+            e.preventDefault();
+            anLoiForm();
+
+            const id = document.getElementById('f-id').value;
+            const payload = {
+                ten: document.getElementById('f-ten').value.trim(),
+                sdt: document.getElementById('f-sdt').value.trim(),
+                ngaysinh: document.getElementById('f-ngaysinh').value,
+                email: document.getElementById('f-email').value.trim(),
+                diachi: document.getElementById('f-diachi').value.trim(),
+            };
+
+            if (!payload.ten) {
+                hienLoiForm('Vui lòng nhập họ và tên.');
+                return false;
+            }
+
+            const btn = document.getElementById('btnLuuKh');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                let ket;
+                if (id) {
+                    payload.id = Number(id);
+                    ket = await goiBridge('CapNhatKhachHang', JSON.stringify(payload));
+                } else {
+                    ket = await goiBridge('ThemKhachHang', JSON.stringify(payload));
+                }
+
+                if (!ket.success) {
+                    hienLoiForm(ket.message || 'Không thể lưu khách hàng.');
+                    return false;
+                }
+
+                dongModalThem();
+                showToast(id ? 'Đã cập nhật khách hàng.' : 'Đã thêm khách hàng mới.', false);
+                await loadKhachHang(document.getElementById('kh-search').value.trim());
+            } catch (err) {
+                hienLoiForm(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu';
+            }
+            return false;
+        }
+
+        /* ================= MODAL XÓA ================= */
+        let _dangXoaId = null;
+
+        function moModalXoa(id, ten) {
+            _dangXoaId = id;
+            document.getElementById('xoaTenKh').textContent = ten || '';
+            document.getElementById('modalXoa').classList.add('show');
+        }
+
+        function dongModalXoa() {
+            document.getElementById('modalXoa').classList.remove('show');
+            _dangXoaId = null;
+        }
+
+        async function xoaKhachHangXacNhan() {
+            if (_dangXoaId === null) return;
+            const btn = document.getElementById('btnXacNhanXoa');
+            btn.disabled = true;
+            btn.textContent = 'Đang xóa...';
+            try {
+                const ket = await goiBridge('XoaKhachHang', _dangXoaId);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể xóa khách hàng.');
+                } else {
+                    showToast('Đã xóa khách hàng.', false);
+                    await loadKhachHang(document.getElementById('kh-search').value.trim());
+                }
+            } catch (err) {
+                showToast('Lỗi: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xóa';
+                dongModalXoa();
+            }
+        }
+
+        /* ================= LỊCH SỬ KHÁCH HÀNG (2.5) ================= */
+        async function moModalLichSu(id, ten) {
+            document.getElementById('lsTenKh').textContent = ten || '';
+            const box = document.getElementById('lsDanhSach');
+            box.innerHTML = '<div style="padding:14px;color:var(--text-mute);font-size:13px;">Đang tải...</div>';
+            document.getElementById('modalLichSu').classList.add('show');
+            try {
+                const list = await goiBridge('LayLichSuKhachHang', id);
+                if (!list || list.length === 0) {
+                    box.innerHTML = '<div style="padding:14px;color:var(--text-mute);font-size:13px;">Chưa có lịch sử nào.</div>';
+                    return;
+                }
+                box.innerHTML = list.map(h => `
+                    <div style="padding:10px 4px;border-bottom:1px solid var(--border);">
+                        <div style="font-size:13px;color:var(--text);">${escapeHtml(h.noidung)}</div>
+                        <div style="font-size:11.5px;color:var(--text-mute);margin-top:2px;">${escapeHtml(h.nguoithuchien)} • ${escapeHtml(h.thoigian)}</div>
+                    </div>`).join('');
+            } catch (e) {
+                box.innerHTML = '<div style="padding:14px;color:#c0392b;font-size:13px;">Không tải được lịch sử: ' + escapeHtml(e.message) + '</div>';
+            }
+        }
+
+        function dongModalLichSu() {
+            document.getElementById('modalLichSu').classList.remove('show');
+        }
+
+        /* ================= NGƯỜI THỤ HƯỞNG (2.4 Manage Beneficiary) ================= */
+        let _khDangXemThuHuong = null;
+
+        async function moModalThuHuong(id, ten) {
+            _khDangXemThuHuong = id;
+            document.getElementById('thTenKh').textContent = ten || '';
+            dongFormThuHuong();
+            document.getElementById('modalThuHuong').classList.add('show');
+            await taiDanhSachThuHuong();
+        }
+
+        function dongModalThuHuong() {
+            document.getElementById('modalThuHuong').classList.remove('show');
+            _khDangXemThuHuong = null;
+        }
+
+        async function taiDanhSachThuHuong() {
+            const box = document.getElementById('thDanhSach');
+            box.innerHTML = '<div style="padding:14px;color:var(--text-mute);font-size:13px;">Đang tải...</div>';
+            try {
+                const list = await goiBridge('LayNguoiThuHuongTheoKhachHang', _khDangXemThuHuong);
+                if (!list || list.error) { box.innerHTML = '<div style="padding:14px;color:var(--text-mute);font-size:13px;">Chưa có người thụ hưởng nào.</div>'; return; }
+                if (list.length === 0) { box.innerHTML = '<div style="padding:14px;color:var(--text-mute);font-size:13px;">Chưa có người thụ hưởng nào.</div>'; return; }
+                box.innerHTML = list.map(t => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--border);">
+                        <div>
+                            <div style="font-size:13.5px;color:var(--text);font-weight:600;">${escapeHtml(t.hoten)} ${t.quanhe ? '<span style="font-weight:400;color:var(--text-mute);">(' + escapeHtml(t.quanhe) + ')</span>' : ''}</div>
+                            <div style="font-size:11.5px;color:var(--text-mute);margin-top:2px;">
+                                ${t.tylethuhuong ? 'Tỉ lệ: ' + escapeHtml(t.tylethuhuong) + '%' : ''}
+                                ${t.sdt ? ' • SĐT: ' + escapeHtml(t.sdt) : ''}
+                                ${t.cccd ? ' • CCCD: ' + escapeHtml(t.cccd) : ''}
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick='moFormThuHuong(${JSON.stringify(t)})'>Sửa</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="xoaThuHuong(${t.id})">Xóa</button>
+                        </div>
+                    </div>`).join('');
+            } catch (e) {
+                box.innerHTML = '<div style="padding:14px;color:#c0392b;font-size:13px;">Không tải được danh sách: ' + escapeHtml(e.message) + '</div>';
+            }
+        }
+
+        function moFormThuHuong(t) {
+            document.getElementById('formThuHuong').reset();
+            document.getElementById('thFormError').classList.remove('show');
+            document.getElementById('th-id').value = t ? t.id : '';
+            document.getElementById('th-hoten').value = t ? (t.hoten || '') : '';
+            document.getElementById('th-quanhe').value = t ? (t.quanhe || '') : '';
+            document.getElementById('th-ngaysinh').value = t ? (t.ngaysinh || '') : '';
+            document.getElementById('th-gioitinh').value = t ? (t.gioitinh || '') : '';
+            document.getElementById('th-cccd').value = t ? (t.cccd || '') : '';
+            document.getElementById('th-sdt').value = t ? (t.sdt || '') : '';
+            document.getElementById('th-tyle').value = t ? (t.tylethuhuong || '') : '';
+            document.getElementById('th-ghichu').value = t ? (t.ghichu || '') : '';
+            document.getElementById('formThuHuong').style.display = '';
+            document.getElementById('thActionsDong').style.display = 'none';
+        }
+
+        function dongFormThuHuong() {
+            document.getElementById('formThuHuong').style.display = 'none';
+            document.getElementById('thActionsDong').style.display = '';
+        }
+
+        async function luuThuHuong(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('thFormError');
+            errEl.classList.remove('show');
+
+            const id = document.getElementById('th-id').value;
+            const du = {
+                khachhangid: _khDangXemThuHuong,
+                hoten: document.getElementById('th-hoten').value.trim(),
+                quanhe: document.getElementById('th-quanhe').value.trim(),
+                ngaysinh: document.getElementById('th-ngaysinh').value,
+                gioitinh: document.getElementById('th-gioitinh').value,
+                cccd: document.getElementById('th-cccd').value.trim(),
+                sdt: document.getElementById('th-sdt').value.trim(),
+                tylethuhuong: document.getElementById('th-tyle').value.trim(),
+                ghichu: document.getElementById('th-ghichu').value.trim(),
+            };
+            if (!du.hoten) {
+                errEl.textContent = 'Vui lòng nhập họ tên.';
+                errEl.classList.add('show');
+                return false;
+            }
+
+            const btn = document.getElementById('btnLuuTh');
+            btn.disabled = true;
+            try {
+                let ket;
+                if (id) {
+                    du.id = Number(id);
+                    ket = await goiBridge('CapNhatNguoiThuHuong', JSON.stringify(du));
+                } else {
+                    ket = await goiBridge('ThemNguoiThuHuong', JSON.stringify(du));
+                }
+                if (!ket.success) {
+                    errEl.textContent = ket.message || 'Không lưu được.';
+                    errEl.classList.add('show');
+                    return false;
+                }
+                showToast('Đã lưu người thụ hưởng.', false);
+                dongFormThuHuong();
+                await taiDanhSachThuHuong();
+            } catch (e2) {
+                errEl.textContent = 'Lỗi: ' + e2.message;
+                errEl.classList.add('show');
+            } finally {
+                btn.disabled = false;
+            }
+            return false;
+        }
+
+        async function xoaThuHuong(id) {
+            try {
+                const ket = await goiBridge('XoaNguoiThuHuong', id);
+                if (!ket.success) { showToast(ket.message || 'Không xóa được.'); return; }
+                await taiDanhSachThuHuong();
+            } catch (e) {
+                showToast('Lỗi khi xóa: ' + e.message);
+            }
+        }
+
+        let _khDangXemDuocBaoHiem = null;
+
+        async function moModalDuocBaoHiem(id, ten) {
+            _khDangXemDuocBaoHiem = id;
+            document.getElementById('dbhTenKh').textContent = ten || '';
+            dongFormDuocBaoHiem();
+            document.getElementById('modalDuocBaoHiem').classList.add('show');
+            await taiDanhSachDuocBaoHiem();
+        }
+
+        function dongModalDuocBaoHiem() {
+            document.getElementById('modalDuocBaoHiem').classList.remove('show');
+            _khDangXemDuocBaoHiem = null;
+        }
+
+        async function taiDanhSachDuocBaoHiem() {
+            const box = document.getElementById('dbhDanhSach');
+            box.innerHTML = '<div style="padding:14px;color:var(--text-mute);font-size:13px;">Đang tải...</div>';
+            try {
+                const list = await goiBridge('LayNguoiDuocBaoHiemTheoKhachHang', _khDangXemDuocBaoHiem);
+                if (!list || list.error || list.length === 0) { box.innerHTML = '<div style="padding:14px;color:var(--text-mute);font-size:13px;">Chưa có người được bảo hiểm nào.</div>'; return; }
+                box.innerHTML = list.map(t => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 4px;border-bottom:1px solid var(--border);">
+                        <div>
+                            <div style="font-size:13.5px;color:var(--text);font-weight:600;">${escapeHtml(t.hoten)} ${t.quanhe ? '<span style="font-weight:400;color:var(--text-mute);">(' + escapeHtml(t.quanhe) + ')</span>' : ''}</div>
+                            <div style="font-size:11.5px;color:var(--text-mute);margin-top:2px;">
+                                ${t.nghenghiep ? 'Nghề nghiệp: ' + escapeHtml(t.nghenghiep) : ''}
+                                ${t.sdt ? ' • SĐT: ' + escapeHtml(t.sdt) : ''}
+                                ${t.cccd ? ' • CCCD: ' + escapeHtml(t.cccd) : ''}
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick='moFormDuocBaoHiem(${JSON.stringify(t)})'>Sửa</button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="xoaDuocBaoHiem(${t.id})">Xóa</button>
+                        </div>
+                    </div>`).join('');
+            } catch (e) {
+                box.innerHTML = '<div style="padding:14px;color:#c0392b;font-size:13px;">Không tải được danh sách: ' + escapeHtml(e.message) + '</div>';
+            }
+        }
+
+        function moFormDuocBaoHiem(t) {
+            document.getElementById('formDuocBaoHiem').reset();
+            document.getElementById('dbhFormError').classList.remove('show');
+            document.getElementById('dbh-id').value = t ? t.id : '';
+            document.getElementById('dbh-hoten').value = t ? (t.hoten || '') : '';
+            document.getElementById('dbh-quanhe').value = t ? (t.quanhe || '') : '';
+            document.getElementById('dbh-ngaysinh').value = t ? (t.ngaysinh || '') : '';
+            document.getElementById('dbh-gioitinh').value = t ? (t.gioitinh || '') : '';
+            document.getElementById('dbh-cccd').value = t ? (t.cccd || '') : '';
+            document.getElementById('dbh-sdt').value = t ? (t.sdt || '') : '';
+            document.getElementById('dbh-nghenghiep').value = t ? (t.nghenghiep || '') : '';
+            document.getElementById('dbh-ghichu').value = t ? (t.ghichu || '') : '';
+            document.getElementById('formDuocBaoHiem').style.display = '';
+            document.getElementById('dbhActionsDong').style.display = 'none';
+        }
+
+        function dongFormDuocBaoHiem() {
+            document.getElementById('formDuocBaoHiem').style.display = 'none';
+            document.getElementById('dbhActionsDong').style.display = '';
+        }
+
+        async function luuDuocBaoHiem(e) {
+            e.preventDefault();
+            const errEl = document.getElementById('dbhFormError');
+            errEl.classList.remove('show');
+
+            const id = document.getElementById('dbh-id').value;
+            const du = {
+                khachhangid: _khDangXemDuocBaoHiem,
+                hoten: document.getElementById('dbh-hoten').value.trim(),
+                quanhe: document.getElementById('dbh-quanhe').value.trim(),
+                ngaysinh: document.getElementById('dbh-ngaysinh').value,
+                gioitinh: document.getElementById('dbh-gioitinh').value,
+                cccd: document.getElementById('dbh-cccd').value.trim(),
+                sdt: document.getElementById('dbh-sdt').value.trim(),
+                nghenghiep: document.getElementById('dbh-nghenghiep').value.trim(),
+                ghichu: document.getElementById('dbh-ghichu').value.trim(),
+            };
+            if (!du.hoten) {
+                errEl.textContent = 'Vui lòng nhập họ tên.';
+                errEl.classList.add('show');
+                return false;
+            }
+
+            const btn = document.getElementById('btnLuuDbh');
+            btn.disabled = true;
+            try {
+                let ket;
+                if (id) {
+                    du.id = Number(id);
+                    ket = await goiBridge('CapNhatNguoiDuocBaoHiem', JSON.stringify(du));
+                } else {
+                    ket = await goiBridge('ThemNguoiDuocBaoHiem', JSON.stringify(du));
+                }
+                if (!ket.success) {
+                    errEl.textContent = ket.message || 'Không lưu được.';
+                    errEl.classList.add('show');
+                    return false;
+                }
+                showToast('Đã lưu người được bảo hiểm.', false);
+                dongFormDuocBaoHiem();
+                await taiDanhSachDuocBaoHiem();
+            } catch (e2) {
+                errEl.textContent = 'Lỗi: ' + e2.message;
+                errEl.classList.add('show');
+            } finally {
+                btn.disabled = false;
+            }
+            return false;
+        }
+
+        async function xoaDuocBaoHiem(id) {
+            try {
+                const ket = await goiBridge('XoaNguoiDuocBaoHiem', id);
+                if (!ket.success) { showToast(ket.message || 'Không xóa được.'); return; }
+                await taiDanhSachDuocBaoHiem();
+            } catch (e) {
+                showToast('Lỗi khi xóa: ' + e.message);
+            }
+        }
+
+        /* ================= INIT ================= */
+        renderSidebar();
+        loadKhachHang('');
+    </script>
+    <script src="creation-wizard.js"></script>
+</body>
+</html>

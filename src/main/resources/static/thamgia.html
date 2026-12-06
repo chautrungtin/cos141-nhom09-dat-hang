@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lập yêu cầu tham gia · InsureFlow</title>
+    <link rel="stylesheet" href="thamgia.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#application-workspace">Đến phần lập yêu cầu</a>
+    <aside class="workspace-nav">
+      <a class="brand" href="trangchu.html"
+        ><span class="brand-mark">I</span
+        ><span>InsureFlow<small>Hồ sơ bảo hiểm</small></span></a
+      >
+      <p class="nav-caption">KHÔNG GIAN LÀM VIỆC</p>
+      <button class="nav-link active" id="nav-application" type="button">
+        Lập yêu cầu tham gia</button
+      ><button class="nav-link" id="nav-history" type="button">
+        Yêu cầu đã gửi <span id="history-count">0</span></button
+      ><a class="nav-link" href="trangchu.html">Về trang tổng quan</a>
+      <div class="workspace-note">
+        <span class="status-dot"></span>Môi trường seminar
+        <p>Sản phẩm và biểu phí giả định, chỉ phục vụ học tập.</p>
+      </div>
+    </aside>
+    <main>
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">BẢO HIỂM NHÂN THỌ</p>
+          <h1>Lập yêu cầu tham gia</h1>
+          <p>
+            Từng bước hoàn thiện mức bảo vệ, tờ khai và xác nhận phí của bạn.
+          </p>
+        </div>
+        <span class="draft-state" id="draft-state" role="status"
+          >Đang tải hồ sơ…</span
+        >
+      </header>
+      <div class="scope-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6Z" />
+          <path d="m8 12 3 3 5-6" />
+        </svg>
+        <p>
+          Trong demo,
+          <strong>bên mua đồng thời là người được bảo hiểm thành niên</strong>.
+          Gửi yêu cầu chưa xác nhận thu phí, phát hành hợp đồng hoặc hiệu lực
+          bảo hiểm.
+        </p>
+      </div>
+      <div id="message" role="alert" tabindex="-1" hidden></div>
+      <section id="application-workspace">
+        <div class="journey-overview">
+          <span id="journey-position">Bước 1 trong 5 bước</span
+          ><span id="journey-next">Tiếp theo: Phương án bảo vệ</span
+          ><progress
+            id="journey-progress"
+            max="4"
+            value="0"
+            aria-label="Số bước đã đi qua"
+          ></progress>
+        </div>
+        <nav class="stepper" aria-label="Các bước lập yêu cầu">
+          <ol id="steps"></ol>
+        </nav>
+        <div class="workflow-grid">
+          <div class="workflow-column">
+            <form id="application-form" novalidate>
+              <section
+                class="step-panel"
+                data-step="1"
+                aria-labelledby="heading-1"
+              >
+                <div class="section-heading">
+                  <span class="step-label">BƯỚC 01 / 05</span>
+                  <h2 id="heading-1" tabindex="-1">Ai sẽ được bảo vệ?</h2>
+                  <p>
+                    Kê khai thông tin của bên mua, cũng là người được bảo hiểm
+                    trong yêu cầu này.
+                  </p>
+                </div>
+                <label class="check consent-notice"
+                  ><input name="dataConsent" type="checkbox" required /><span
+                    >Tôi đồng ý xử lý thông tin cá nhân và sức khỏe để lập yêu
+                    cầu này trong demo, bao gồm lưu bản nháp trong phiên đăng
+                    nhập. Bỏ đồng ý sẽ xóa bản nháp và bản xác nhận phí khỏi
+                    phiên.</span
+                  ></label
+                >
+                <div class="fields">
+                  <label
+                    >Họ và tên<input
+                      name="fullName"
+                      required
+                      maxlength="160"
+                      autocomplete="name"
+                      placeholder="Nhập họ tên đầy đủ" /></label
+                  ><label
+                    >Ngày sinh<input
+                      name="dateOfBirth"
+                      type="date"
+                      required
+                    /><small id="age-hint"
+                      >Người được bảo hiểm phải từ 18 tuổi.</small
+                    ></label
+                  ><label
+                    >Số điện thoại<input
+                      name="phone"
+                      type="tel"
+                      required
+                      pattern="0[0-9]{9}"
+                      maxlength="10"
+                      autocomplete="tel"
+                      placeholder="10 chữ số, bắt đầu bằng 0" /></label
+                  ><label
+                    >Nghề nghiệp<input
+                      name="occupation"
+                      required
+                      maxlength="160"
+                      placeholder="Ví dụ: Nhân viên văn phòng" /></label
+                  ><label class="full"
+                    >Thu nhập năm (đồng)<input
+                      name="annualIncome"
+                      type="number"
+                      min="1"
+                      max="999999999999"
+                      step="1"
+                      required
+                      placeholder="Ví dụ: 240000000"
+                    /><small
+                      >Thông tin kê khai chưa phải kết quả thẩm định tài
+                      chính.</small
+                    ></label
+                  >
+                </div>
+                <label class="check"
+                  ><input name="selfInsured" type="checkbox" required /><span
+                    >Tôi lập yêu cầu cho chính mình và thuộc phạm vi thành niên
+                    của demo.</span
+                  ></label
+                >
+              </section>
+              <section
+                class="step-panel"
+                data-step="2"
+                aria-labelledby="heading-2"
+                hidden
+              >
+                <div class="section-heading">
+                  <span class="step-label">BƯỚC 02 / 05</span>
+                  <h2 id="heading-2" tabindex="-1">
+                    Thiết kế phương án bảo vệ
+                  </h2>
+                  <p>
+                    Chọn một sản phẩm chính, sau đó cân nhắc bổ trợ. Điều chỉnh
+                    mức bảo vệ bằng số tiền bảo hiểm.
+                  </p>
+                </div>
+                <div class="fields plan-settings">
+                  <label
+                    >Thời hạn bảo hiểm (năm)<input
+                      name="coverageYears"
+                      type="number"
+                      min="5"
+                      max="30"
+                      value="20"
+                      required
+                    /><small
+                      >Demo đóng phí đều trong toàn bộ thời hạn.</small
+                    ></label
+                  ><label
+                    >Định kỳ đóng phí<select name="frequency">
+                      <option value="ANNUAL">Hằng năm</option>
+                      <option value="HALF_YEARLY">Nửa năm</option>
+                      <option value="QUARTERLY">Hằng quý</option>
+                      <option value="MONTHLY">Hằng tháng</option>
+                    </select></label
+                  >
+                </div>
+                <div id="catalog"></div>
+                <div class="inline-note">
+                  Mỗi quyền lợi áp dụng cho cùng một người, số lượng luôn bằng
+                  1. Giới hạn hiển thị là cấu hình sản phẩm giả định.
+                </div>
+              </section>
+              <section
+                class="step-panel"
+                data-step="3"
+                aria-labelledby="heading-3"
+                hidden
+              >
+                <div class="section-heading">
+                  <span class="step-label">BƯỚC 03 / 05</span>
+                  <h2 id="heading-3" tabindex="-1">
+                    Sức khỏe và người thụ hưởng
+                  </h2>
+                  <p>
+                    Kê khai trung thực để hồ sơ có đủ thông tin chuyển thẩm
+                    định.
+                  </p>
+                </div>
+                <h3>Thông tin sức khỏe</h3>
+                <label
+                  >Có tiền sử bệnh, đang điều trị hoặc thông tin sức khỏe cần kê
+                  khai?<select name="healthAnswer" required>
+                    <option value="">Chọn câu trả lời</option>
+                    <option value="NO">
+                      Không có thông tin cần kê khai theo câu hỏi minh họa
+                    </option>
+                    <option value="YES">
+                      Có, cần cung cấp chi tiết để thẩm định
+                    </option>
+                  </select></label
+                ><label id="health-details-field" hidden
+                  >Chi tiết cần kê khai<textarea
+                    name="healthDetails"
+                    maxlength="2000"
+                    rows="4"
+                    placeholder="Mô tả thông tin cần chuyển thẩm định"
+                  ></textarea>
+                </label>
+                <p class="help">
+                  Câu trả lời “Có” cần mô tả thêm, không tự động bị từ chối. Câu
+                  hỏi minh họa chưa thay thế bộ câu hỏi sức khỏe đầy đủ.
+                </p>
+                <div class="beneficiary-heading">
+                  <h3>Người thụ hưởng quyền lợi tử vong</h3>
+                  <span
+                    id="beneficiary-total"
+                    class="total-badge"
+                    role="status"
+                  ></span>
+                </div>
+                <p class="help">
+                  Từ 1 đến 5 người trong demo. Tổng tỷ lệ phải bằng 100%.
+                </p>
+                <div id="beneficiaries"></div>
+                <button type="button" id="add-beneficiary" class="secondary">
+                  + Thêm người thụ hưởng
+                </button>
+              </section>
+              <section
+                class="step-panel"
+                data-step="4"
+                aria-labelledby="heading-4"
+                hidden
+              >
+                <div class="section-heading">
+                  <span class="step-label">BƯỚC 04 / 05</span>
+                  <h2 id="heading-4" tabindex="-1">
+                    Kiểm tra tờ khai trước khi tính phí
+                  </h2>
+                  <p>
+                    Đối chiếu thông tin dưới đây. Bạn có thể trở lại từng bước
+                    để chỉnh sửa.
+                  </p>
+                </div>
+                <div id="application-review"></div>
+                <h3>Xác nhận kê khai</h3>
+                <label class="check"
+                  ><input
+                    name="truthfulDeclaration"
+                    type="checkbox"
+                    required
+                  /><span
+                    >Tôi xác nhận thông tin đã kê khai trung thực, đầy đủ trong
+                    phạm vi biểu mẫu.</span
+                  ></label
+                ><label class="check"
+                  ><input
+                    name="termsAcknowledged"
+                    type="checkbox"
+                    required
+                  /><span
+                    >Tôi đã đọc điều kiện và biểu phí minh họa, hiểu rằng yêu
+                    cầu sẽ chuyển thẩm định.</span
+                  ></label
+                >
+                <p class="help">
+                  Các xác nhận ghi nhận lựa chọn trong bài tập, chưa thay thế
+                  định danh hoặc chữ ký điện tử xác thực.
+                </p>
+              </section>
+              <section
+                class="step-panel"
+                data-step="5"
+                aria-labelledby="heading-5"
+                hidden
+              >
+                <div class="section-heading">
+                  <span class="step-label">BƯỚC 05 / 05</span>
+                  <h2 id="heading-5" tabindex="-1">
+                    Xác nhận phương án và gửi yêu cầu
+                  </h2>
+                  <p>
+                    Phí tạm tính do server tính từ biểu phí giả định. Thay đổi
+                    tờ khai hoặc phương án cần tính lại phí.
+                  </p>
+                </div>
+                <div id="quote-content"></div>
+                <div id="quote-clock" class="quote-clock" role="status"></div>
+                <p class="help" id="disclosure"></p>
+                <details id="demo-tools" class="seminar-tools" hidden>
+                  <summary>Minh chứng transaction cho seminar</summary>
+                  <p>
+                    Gây lỗi có chủ đích sau khi thực thi SQL để đối chiếu
+                    rollback. Chỉ bật với quản trị viên ở profile seminar.
+                  </p>
+                  <label
+                    >Điểm gây lỗi<select id="failure-point">
+                      <option value="AFTER_FIRST_DETAIL">
+                        Sau khi ghi chi tiết đầu tiên
+                      </option>
+                      <option value="AFTER_HEADER">
+                        Sau khi ghi đầu yêu cầu
+                      </option>
+                    </select></label
+                  ><button id="demo-rollback" class="secondary" type="button">
+                    Thử lỗi và kiểm tra rollback
+                  </button>
+                  <div id="evidence" aria-live="polite"></div>
+                </details>
+              </section>
+            </form>
+            <div class="action-bar">
+              <button type="button" id="back-button" class="secondary">
+                Quay lại</button
+              ><span id="step-hint"></span
+              ><button type="button" id="next-button">Tiếp tục</button
+              ><button type="button" id="submit-application" hidden>
+                Xác nhận gửi yêu cầu thẩm định
+              </button>
+            </div>
+          </div>
+          <aside class="summary-panel" aria-label="Tóm tắt phương án">
+            <p class="eyebrow">PHƯƠNG ÁN CỦA BẠN</p>
+            <h2 id="summary-name">Chưa có người tham gia</h2>
+            <p class="help" id="summary-person">
+              Thông tin sẽ cập nhật theo tờ khai.
+            </p>
+            <div id="cart"></div>
+            <div class="summary-fee">
+              <span>Phí tạm tính / <span id="summary-period">năm</span></span
+              ><strong id="summary-premium">Chưa tính phí</strong
+              ><small id="summary-fee-hint"
+                >Hoàn thiện tờ khai để server tính phí.</small
+              >
+            </div>
+            <div class="summary-bottom">
+              <span class="status-dot"></span>Chờ thẩm định sau khi gửi
+              <p>Chưa thu phí, chưa phát hành hợp đồng.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+      <section
+        id="result"
+        class="result-panel"
+        aria-live="polite"
+        hidden
+      ></section>
+      <section id="history-panel" class="history-panel" hidden>
+        <div class="section-heading">
+          <p class="eyebrow">HỒ SƠ CỦA BẠN</p>
+          <h2>Yêu cầu đã gửi</h2>
+          <p>Chỉ hiển thị yêu cầu do tài khoản đang đăng nhập lập.</p>
+        </div>
+        <button class="secondary" type="button" id="refresh-history">
+          Cập nhật danh sách
+        </button>
+        <div id="history"></div>
+      </section>
+      <div class="demo-shortcuts" id="demo-shortcuts" hidden>
+        <span>Chuẩn bị seminar</span
+        ><button type="button" class="text-button" id="fill-demo">
+          Điền dữ liệu mẫu</button
+        ><span class="help">Không tự đánh dấu các xác nhận.</span>
+      </div>
+      <footer>
+        Biểu phí DEMO-V1 dùng để minh họa kỹ thuật. Quy trình thẩm định, thu phí
+        và phát hành thực tế nằm ngoài module này.
+      </footer>
+    </main>
+    <dialog id="remove-dialog">
+      <h2>Bỏ sản phẩm chính?</h2>
+      <p>
+        Các bổ trợ phụ thuộc cũng sẽ được bỏ khỏi phương án. Thông tin tờ khai
+        vẫn được giữ.
+      </p>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" id="cancel-remove">
+          Giữ phương án</button
+        ><button type="button" id="confirm-remove">
+          Bỏ sản phẩm và bổ trợ
+        </button>
+      </div>
+    </dialog>
+    <script src="thamgia.js"></script>
+  </body>
+</html>

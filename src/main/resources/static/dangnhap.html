@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Đăng nhập</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .auth-body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(160deg, var(--navy) 0%, var(--navy-2) 45%, var(--bg) 45%);
+        }
+
+        .auth-card {
+            width: 380px;
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 12px 32px rgba(15,27,61,0.18);
+            padding: 34px 32px 28px 32px;
+        }
+
+        .auth-logo {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 22px;
+        }
+
+            .auth-logo .logo {
+                width: 46px;
+                height: 46px;
+                border-radius: 12px;
+                background: linear-gradient(135deg,var(--blue),#6d8cff);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                color: #fff;
+                font-size: 18px;
+            }
+
+            .auth-logo .name {
+                font-weight: 700;
+                font-size: 15.5px;
+                color: var(--text);
+            }
+
+            .auth-logo .sub {
+                font-size: 12px;
+                color: var(--text-mute);
+                margin-top: -6px;
+            }
+
+        .auth-title {
+            font-size: 17px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 22px;
+            color: var(--text);
+        }
+
+        .auth-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 12.5px;
+            margin: 0 0 14px 0;
+            width: 100%;
+            line-height: 1.45;
+            text-align: left;
+        }
+
+            .auth-error.show {
+                display: block;
+            }
+
+        .field .pw-wrap {
+            position: relative;
+        }
+
+            /* style.css gốc chỉ định dạng cho input[type=text/number/date/email], thiếu password */
+            .field .pw-wrap input[type=password] {
+                padding: 9px 11px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font-size: 13.5px;
+                font-family: inherit;
+                color: var(--text);
+                background: #fff;
+                outline: none;
+                transition: border-color .15s;
+            }
+
+                .field .pw-wrap input[type=password]:focus {
+                    border-color: var(--blue);
+                }
+
+            /* Microsoft Edge tự chèn 1 icon "con mắt" ẩn/hiện mật khẩu ngay trong ô nhập
+               (::-ms-reveal) — icon này đè lên đúng vị trí chữ "Hiện/Ẩn" tự làm bên dưới,
+               gây chồng chữ lên nhau như trong ảnh báo lỗi. Tắt hẳn icon gốc của Edge vì đã
+               có nút "Hiện/Ẩn" riêng, không cần thêm icon.*/
+            .field .pw-wrap input[type=password]::-ms-reveal,
+            .field .pw-wrap input[type=password]::-ms-clear {
+                display: none;
+            }
+
+            .field .pw-wrap input {
+                width: 100%;
+                padding-right: 40px;
+            }
+
+            .field .pw-wrap .pw-toggle {
+                position: absolute;
+                right: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                cursor: pointer;
+                font-size: 13px;
+                color: var(--text-mute);
+                user-select: none;
+            }
+
+        .auth-btn {
+            width: 100%;
+            padding: 11px;
+            font-size: 14px;
+            margin-top: 4px;
+        }
+
+        .auth-footer {
+            text-align: center;
+            font-size: 12.5px;
+            color: var(--text-mute);
+            margin-top: 14px;
+        }
+
+            .auth-footer a {
+                color: var(--blue);
+                font-weight: 600;
+                text-decoration: none;
+                cursor: pointer;
+            }
+
+                .auth-footer a:hover {
+                    text-decoration: underline;
+                }
+
+        .auth-links-row {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-top: 6px;
+        }
+
+            .auth-links-row a {
+                font-size: 12px;
+                color: var(--blue);
+                font-weight: 600;
+                text-decoration: none;
+                cursor: pointer;
+            }
+
+                .auth-links-row a:hover {
+                    text-decoration: underline;
+                }
+
+        .quen-mk-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+            .quen-mk-error.show {
+                display: block;
+            }
+
+        .quen-mk-panel .field input[readonly] {
+            background: #f6f7fb;
+            color: var(--text-mute);
+        }
+
+        .auth-hint {
+            font-size: 11.5px;
+            color: var(--text-mute);
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body class="auth-body">
+
+    <div id="toast"></div>
+
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="logo">BH</div>
+            <div class="name">Hệ Thống Bảo Hiểm</div>
+            <div class="sub">Quản lý hồ sơ yêu cầu bảo hiểm</div>
+        </div>
+
+        <div id="viewDangNhap">
+            <div class="auth-title">Đăng nhập hệ thống</div>
+
+            <div id="authError" class="auth-error"></div>
+
+            <form id="formDangNhap" novalidate onsubmit="return xuLyDangNhap(event)">
+                <div class="field">
+                    <label>Tên đăng nhập <span class="req">*</span></label>
+                    <input type="text" id="tenDangNhap" autocomplete="username" required>
+                </div>
+                <div class="field">
+                    <label>Mật khẩu <span class="req">*</span></label>
+                    <div class="pw-wrap">
+                        <input type="password" id="matKhau" autocomplete="current-password" required>
+                        <span class="pw-toggle" onclick="hienAn('matKhau', this)">Hiện</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-btn" id="btnDangNhap">Đăng nhập</button>
+            </form>
+
+            <div class="auth-footer">
+                Chưa có tài khoản? <a onclick="location.href='dangky.html'">Đăng ký ngay</a>
+            </div>
+
+            <div class="auth-links-row">
+                <a onclick="toggleQuenMatKhau(true)">Quên mật khẩu?</a>
+                <a onclick="location.href='tracuu.html'">Tra cứu tình trạng hồ sơ</a>
+            </div>
+
+            <div class="auth-hint">Tài khoản mặc định: admin / admin123</div>
+        </div>
+
+        <div id="viewQuenMk" style="display:none;">
+            <div class="auth-title">Đổi mật khẩu</div>
+
+            <div id="quenMkError" class="quen-mk-error"></div>
+            <form id="formQuenMk" novalidate onsubmit="return xuLyDoiMatKhau(event)">
+                <div class="field">
+                    <label>Tên đăng nhập <span class="req">*</span></label>
+                    <input type="text" id="qmk-tendangnhap" readonly required>
+                </div>
+                <div class="field">
+                    <label>Mật khẩu hiện tại <span class="req">*</span></label>
+                    <input type="password" id="qmk-mkhientai" required>
+                </div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Mật khẩu mới <span class="req">*</span></label>
+                        <input type="password" id="qmk-mkmoi" required>
+                    </div>
+                    <div class="field">
+                        <label>Xác nhận mật khẩu mới <span class="req">*</span></label>
+                        <input type="password" id="qmk-mkxacnhan" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary auth-btn" id="btnQuenMk">Đổi mật khẩu</button>
+            </form>
+
+            <div class="auth-links-row">
+                <a onclick="toggleQuenMatKhau(false)">← Quay lại đăng nhập</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+<script>
+        function hienThiToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2500);
+        }
+
+        function hienLoi(msg) {
+            const el = document.getElementById('authError');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+
+        function anLoi() {
+            document.getElementById('authError').classList.remove('show');
+        }
+
+        function hienAn(idInput, el) {
+            const input = document.getElementById(idInput);
+            if (input.type === 'password') {
+                input.type = 'text';
+                el.textContent = 'Ẩn';
+            } else {
+                input.type = 'password';
+                el.textContent = 'Hiện';
+            }
+        }
+
+        function toggleQuenMatKhau(moPanel) {
+            document.getElementById('viewDangNhap').style.display = moPanel ? 'none' : '';
+            document.getElementById('viewQuenMk').style.display = moPanel ? '' : 'none';
+            anLoiQuenMk();
+
+            if (moPanel) {
+                // Tự điền sẵn tên đăng nhập đã gõ ở form đăng nhập, đỡ phải gõ lại
+                document.getElementById('qmk-tendangnhap').value = document.getElementById('tenDangNhap').value.trim();
+                document.getElementById('qmk-mkhientai').focus();
+            }
+        }
+
+        function hienLoiQuenMk(msg) {
+            const el = document.getElementById('quenMkError');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+
+        function anLoiQuenMk() {
+            document.getElementById('quenMkError').classList.remove('show');
+        }
+
+        function xuLyDoiMatKhau(e) {
+            e.preventDefault();
+            anLoiQuenMk();
+
+            const tk = document.getElementById('qmk-tendangnhap').value.trim();
+            const mkCu = document.getElementById('qmk-mkhientai').value;
+            const mkMoi = document.getElementById('qmk-mkmoi').value;
+            const mkXacNhan = document.getElementById('qmk-mkxacnhan').value;
+            const btnQmk = document.getElementById('btnQuenMk');
+
+            if (!tk) {
+                hienLoiQuenMk('Vui lòng nhập tên đăng nhập ở form đăng nhập phía trên trước.');
+                return false;
+            }
+            if (mkMoi.length < 6) {
+                hienLoiQuenMk('Mật khẩu mới phải có ít nhất 6 ký tự.');
+                return false;
+            }
+            if (mkMoi !== mkXacNhan) {
+                hienLoiQuenMk('Mật khẩu xác nhận không khớp.');
+                return false;
+            }
+
+            btnQmk.disabled = true;
+            btnQmk.textContent = 'Đang xử lý...';
+
+            fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({Username:tk,CurrentPassword:mkCu,NewPassword:mkMoi})}).then(async r=>{const x=await r.json();if(!r.ok||!x.success)throw new Error(x.message||'Đổi mật khẩu thất bại');document.getElementById('formQuenMk').reset();document.getElementById('tenDangNhap').value=tk;toggleQuenMatKhau(false);hienThiToast('Đã đổi mật khẩu thành công! Hãy đăng nhập lại.');btnQmk.disabled=false;btnQmk.textContent='Đổi mật khẩu';}).catch(e=>{hienLoiQuenMk(e.message);btnQmk.disabled=false;btnQmk.textContent='Đổi mật khẩu';});
+
+            return false;
+        }
+
+        function xuLyDangNhap(e) {
+            e.preventDefault();
+            anLoi();
+
+            const tk = document.getElementById('tenDangNhap').value.trim();
+            const mk = document.getElementById('matKhau').value;
+            const btn = document.getElementById('btnDangNhap');
+
+            if (!tk || !mk) {
+                hienLoi('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
+                return false;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Đang kiểm tra...';
+
+            fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({Username:tk,Password:mk,Remember:false})}).then(async r=>{const x=await r.json();if(!r.ok)throw new Error(x.message||'Sai tên đăng nhập hoặc mật khẩu.');hienThiToast('Đăng nhập thành công!');location.href='index.html';}).catch(e=>{hienLoi(e.message);btn.disabled=false;btn.textContent='Đăng nhập';});
+
+            return false;
+        }
+    </script>
+</body>
+</html>

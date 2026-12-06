@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hồ sơ yêu cầu bảo hiểm · DACS</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dacs-hsyc.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+    <div id="sidebar-nav"></div>
+</aside>
+  <main class="main">
+    <header class="topbar">
+      <div><div class="eyebrow">QUẢN LÝ HỒ SƠ XUYÊN SUỐT</div><div class="page-title">Hồ sơ yêu cầu bảo hiểm</div></div>
+      <div class="top-actions"><button id="refresh" class="icon-btn" title="Làm mới">↻</button><button id="newCase" class="btn btn-primary">+ Tạo hồ sơ</button></div>
+    </header>
+    <section id="summary" class="summary-grid"></section>
+    <section class="workspace-layout">
+      <aside class="case-list-panel">
+        <div class="panel-heading"><div><h2>Danh sách hồ sơ</h2><span id="caseCount" class="muted"></span></div></div>
+        <label class="search"><span>⌕</span><input id="search" placeholder="Tìm theo mã, tên, số điện thoại"></label>
+        <div class="filters"><button class="chip active" data-filter="all">Tất cả</button><button class="chip" data-filter="open">Đang xử lý</button><button class="chip" data-filter="submitted">Đã nộp</button><button class="chip" data-filter="closed">Đã kết thúc</button></div>
+        <div id="caseList" class="case-list"></div>
+      </aside>
+      <section id="caseWorkspace" class="case-workspace" hidden>
+        <div id="emptyState" class="empty-state"><div class="empty-icon">◇</div><h2>Chọn một hồ sơ để bắt đầu</h2><p>Mọi thông tin và hành động của hồ sơ được quản lý trong cùng một workspace.</p></div>
+        <div id="caseDetail" hidden>
+          <div class="case-header">
+            <div><div class="case-meta"><span id="caseStatus" class="status"></span><span id="caseId" class="case-code"></span></div><h2 id="caseTitle"></h2><p id="caseSubtitle"></p></div>
+            <div class="inline-actions"><button id="cancelCase" class="btn btn-danger-outline">Hủy hồ sơ</button><button id="saveCase" class="btn btn-secondary">Lưu thay đổi</button><button id="closeCase" class="icon-btn" title="Đóng">×</button></div>
+          </div>
+          <div id="stepper" class="stepper"></div>
+          <div class="workspace-body">
+            <section id="stageContent" class="stage-content"></section>
+            <aside class="readiness">
+              <h3>Mức độ hoàn thiện</h3><div class="progress"><span id="progressBar"></span></div><strong id="progressText">0%</strong>
+              <div id="checklist" class="checklist"></div>
+              <div class="divider"></div><h3>Hoạt động gần đây</h3><div id="timeline" class="timeline"></div>
+            </aside>
+          </div>
+          <footer class="workspace-footer"><button id="prevStage" class="btn btn-outline">← Quay lại</button><div><span id="autosave" class="save-state">Đã lưu</span><button id="nextStage" class="btn btn-primary">Tiếp tục →</button></div></footer>
+        </div>
+      </section>
+    </section>
+  </main>
+</div>
+
+<dialog id="newCaseDialog">
+<form id="newCaseForm">
+  <div class="dialog-head"><div><div class="eyebrow">HỒ SƠ MỚI</div><h2>Khởi tạo hồ sơ bảo hiểm</h2><p class="muted">Hồ sơ được tạo ngay ở trạng thái “Đang chuẩn bị” và tiếp tục xuyên suốt 7 stage DACS.</p></div><button type="button" class="icon-btn" data-close-dialog>×</button></div>
+  <div class="form-grid"><label>Họ tên khách hàng *<input name="customerName" required maxlength="120"></label><label>Số điện thoại *<input name="phone" required maxlength="13" inputmode="tel" placeholder="0901234567"></label><label>Email<input name="email" type="email" maxlength="160"></label><label>Tư vấn viên<input name="adviser" value="" maxlength="120"></label><input type="hidden" name="khachHangId" value="0"><input type="hidden" name="khNgaySinh" value=""><input type="hidden" name="khDiaChi" value=""></div>
+  <p id="newCaseFromKhachHangNote" class="muted" style="display:none;margin:16px 0 6px;padding:10px 12px;background:#eef6ff;border:1px solid #c9e0fa;border-radius:8px;font-size:12.5px;line-height:1.5"></p>
+  <div class="dialog-actions"><button type="button" class="btn btn-outline" data-close-dialog>Hủy</button><button type="submit" class="btn btn-primary">Tạo và bắt đầu</button></div>
+</form>
+</dialog>
+
+<dialog id="cancelDialog"><form id="cancelForm"><div class="dialog-head"><div><div class="eyebrow">KẾT THÚC HỒ SƠ</div><h2>Xác nhận hủy hồ sơ</h2></div><button type="button" class="icon-btn" data-close-dialog>×</button></div><p class="muted">Hồ sơ sau khi hủy sẽ chuyển sang chỉ đọc. Lịch sử vẫn được giữ lại.</p><label>Lý do<select name="reason" required><option value="">Chọn lý do</option><option>Khách hàng không tiếp tục</option><option>Thông tin không hợp lệ</option><option>Tạo trùng hồ sơ</option><option>Thay đổi nhu cầu bảo hiểm</option><option>Lý do khác</option></select></label><label>Ghi chú<textarea name="notes" maxlength="500"></textarea></label><div class="dialog-actions"><button type="button" class="btn btn-outline" data-close-dialog>Quay lại</button><button type="submit" class="btn btn-danger">Xác nhận hủy</button></div></form></dialog>
+
+<dialog id="resultDialog"><div class="result-dialog"><div class="result-icon">✓</div><h2 id="resultTitle">Hoàn tất</h2><p id="resultMessage"></p><div id="resultDetails" class="result-details"></div><button id="resultClose" class="btn btn-primary">Đóng</button></div></dialog>
+<div id="toast" class="toast"></div>
+<script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+<script src="dacs-hsyc.js"></script>
+</body>
+</html>

@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Phân tích nhu cầu tài chính</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .list-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 22px 24px;
+        }
+
+        .list-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+            .list-head h2 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--text-mute);
+            padding: 30px 12px;
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tien-de-xuat {
+            font-weight: 700;
+            color: var(--blue-dark);
+        }
+
+        /* MODAL dùng chung cho form Thêm/Sửa và hộp xác nhận Xóa */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,27,61,0.45);
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+        .modal-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 40px rgba(15,27,61,0.22);
+            width: 560px;
+            max-width: 94vw;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 24px 26px 20px 26px;
+        }
+
+            .modal-card h3 {
+                margin: 0 0 18px 0;
+                font-size: 16px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 6px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .modal-confirm p {
+            font-size: 13.5px;
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0 0 4px 0;
+        }
+
+        .field-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-error.show {
+                display: block;
+            }
+
+        .section-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--text-mute);
+            text-transform: uppercase;
+            letter-spacing: .03em;
+            margin: 18px 0 8px 0;
+        }
+
+            .section-label:first-of-type {
+                margin-top: 0;
+            }
+
+        .ket-qua-box {
+            background: var(--blue-soft);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-top: 6px;
+        }
+
+            .ket-qua-box .dong {
+                display: flex;
+                justify-content: space-between;
+                font-size: 13px;
+                color: var(--text-mute);
+                padding: 3px 0;
+            }
+
+            .ket-qua-box .tong {
+                display: flex;
+                justify-content: space-between;
+                align-items: baseline;
+                margin-top: 8px;
+                padding-top: 8px;
+                border-top: 1px dashed var(--border);
+            }
+
+                .ket-qua-box .tong .nhan {
+                    font-size: 13.5px;
+                    font-weight: 700;
+                    color: var(--text);
+                }
+
+                .ket-qua-box .tong .so {
+                    font-size: 19px;
+                    font-weight: 800;
+                    color: var(--blue-dark);
+                }
+
+        .modal-card.modal-view .thongtin-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 18px;
+            margin-bottom: 6px;
+        }
+
+        .modal-card.modal-view .dong-tt {
+            font-size: 13.5px;
+        }
+
+            .modal-card.modal-view .dong-tt .nhan {
+                color: var(--text-mute);
+                display: block;
+                font-size: 12px;
+                margin-bottom: 2px;
+            }
+
+            .modal-card.modal-view .dong-tt .val {
+                color: var(--text);
+                font-weight: 600;
+            }
+    </style>
+    <link rel="stylesheet" href="creation-wizard.css">
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Phân tích nhu cầu tài chính (FNA)</div>
+</div>
+
+            <div class="list-card">
+                <div class="list-head">
+                    <h2>Danh sách phân tích nhu cầu tài chính</h2>
+                    <button class="btn btn-primary btn-sm" onclick="moModalThem()">+ Tạo phân tích mới</button>
+                </div>
+
+                <div class="search-row">
+                    <input type="text" id="fna-search" placeholder="Tìm theo mã FNA hoặc tên khách hàng..." onkeydown="if(event.key==='Enter') timKiem()">
+                    <button class="btn btn-outline" onclick="timKiem()">🔍 Tìm kiếm</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mã FNA</th>
+                                <th>Khách hàng</th>
+                                <th>SĐT</th>
+                                <th>Mục tiêu tài chính</th>
+                                <th>Số năm bảo vệ</th>
+                                <th>Số tiền đề xuất</th>
+                                <th>Người phụ trách</th>
+                                <th style="width:150px">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fna-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL THÊM / SỬA -->
+    <div class="modal-overlay" id="modalForm">
+        <div class="modal-card">
+            <h3 id="modalFormTitle">Tạo phân tích nhu cầu tài chính mới</h3>
+            <div id="formError" class="field-error"></div>
+            <form id="formFNA" onsubmit="return luuFNA(event)">
+                <input type="hidden" id="f-id">
+
+                <div class="section-label" data-step="1">Thông tin khách hàng</div>
+                <div class="grid" data-step="1">
+                    <div class="field">
+                        <label>Họ và tên <span class="req">*</span></label>
+                        <input type="text" id="f-ten" required oninput="capNhatKetQua()">
+                    </div>
+                    <div class="field">
+                        <label>Số điện thoại</label>
+                        <input type="text" id="f-sdt" data-only-so="dienthoai" maxlength="11">
+                    </div>
+                </div>
+                <div class="field" data-step="1">
+                    <label>Số người phụ thuộc</label>
+                    <input type="number" min="0" id="f-songuoiphuthuoc" placeholder="VD: 2">
+                </div>
+
+                <div class="section-label" data-step="2">Thu nhập &amp; chi tiêu</div>
+                <div class="grid" data-step="2">
+                    <div class="field">
+                        <label>Thu nhập hàng tháng (VNĐ)</label>
+                        <input type="text" id="f-thunhap" data-only-so="tien" maxlength="15" placeholder="VD: 20000000" oninput="capNhatKetQua()">
+                    </div>
+                    <div class="field">
+                        <label>Chi tiêu hàng tháng (VNĐ)</label>
+                        <input type="text" id="f-chitieu" data-only-so="tien" maxlength="15" placeholder="VD: 12000000" oninput="capNhatKetQua()">
+                    </div>
+                </div>
+
+                <div class="section-label" data-step="3">Tài sản, nợ &amp; bảo hiểm hiện có</div>
+                <div class="grid" data-step="3">
+                    <div class="field">
+                        <label>Nợ hiện có cần thanh toán (VNĐ)</label>
+                        <input type="text" id="f-nohienco" data-only-so="tien" maxlength="15" placeholder="VD: 500000000" oninput="capNhatKetQua()">
+                    </div>
+                    <div class="field">
+                        <label>Tài sản tích lũy (VNĐ)</label>
+                        <input type="text" id="f-taisan" data-only-so="tien" maxlength="15" placeholder="VD: 100000000" oninput="capNhatKetQua()">
+                    </div>
+                </div>
+                <div class="grid" data-step="3">
+                    <div class="field">
+                        <label>Bảo hiểm nhân thọ hiện có (VNĐ)</label>
+                        <input type="text" id="f-baohiemhienco" data-only-so="tien" maxlength="15" placeholder="VD: 0" oninput="capNhatKetQua()">
+                    </div>
+                    <div class="field">
+                        <label>Số năm cần bảo vệ</label>
+                        <input type="number" min="1" id="f-sonambaove" placeholder="Mặc định 10" oninput="capNhatKetQua()">
+                    </div>
+                </div>
+
+                <div class="section-label" data-step="3">Mục tiêu tư vấn</div>
+                <div class="field" data-step="3">
+                    <label>Mục tiêu tài chính</label>
+                    <select id="f-muctieu"></select>
+                </div>
+                <div class="field" data-step="3">
+                    <label>Ghi chú</label>
+                    <textarea id="f-ghichu" rows="2"></textarea>
+                </div>
+
+                <div class="section-label" data-step="4">Kết quả phân tích (tự động tính)</div>
+                <div class="ket-qua-box" data-step="4">
+                    <div class="dong"><span>Nhu cầu bảo vệ theo thu nhập (thu nhập năm × số năm)</span><span id="kq-nhucau">0 ₫</span></div>
+                    <div class="dong"><span>+ Nợ hiện có</span><span id="kq-no">0 ₫</span></div>
+                    <div class="dong"><span>− Tài sản tích lũy</span><span id="kq-taisan">0 ₫</span></div>
+                    <div class="dong"><span>− Bảo hiểm hiện có</span><span id="kq-bhhienco">0 ₫</span></div>
+                    <div class="tong">
+                        <span class="nhan">Số tiền bảo hiểm nên đề xuất</span>
+                        <span class="so" id="kq-dexuat">0 ₫</span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalThem()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnLuuFna">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL XEM CHI TIẾT / BÁO CÁO -->
+    <div class="modal-overlay" id="modalView">
+        <div class="modal-card modal-view">
+            <h3>Kết quả phân tích nhu cầu tài chính</h3>
+            <div class="thongtin-grid">
+                <div class="dong-tt"><span class="nhan">Mã FNA</span><span class="val" id="v-ma"></span></div>
+                <div class="dong-tt"><span class="nhan">Khách hàng</span><span class="val" id="v-ten"></span></div>
+                <div class="dong-tt"><span class="nhan">SĐT</span><span class="val" id="v-sdt"></span></div>
+                <div class="dong-tt"><span class="nhan">Người phụ trách</span><span class="val" id="v-npt"></span></div>
+                <div class="dong-tt"><span class="nhan">Thu nhập/tháng</span><span class="val" id="v-thunhap"></span></div>
+                <div class="dong-tt"><span class="nhan">Chi tiêu/tháng</span><span class="val" id="v-chitieu"></span></div>
+                <div class="dong-tt"><span class="nhan">Số người phụ thuộc</span><span class="val" id="v-phuthuoc"></span></div>
+                <div class="dong-tt"><span class="nhan">Số năm cần bảo vệ</span><span class="val" id="v-sonam"></span></div>
+                <div class="dong-tt"><span class="nhan">Nợ hiện có</span><span class="val" id="v-no"></span></div>
+                <div class="dong-tt"><span class="nhan">Tài sản tích lũy</span><span class="val" id="v-taisan"></span></div>
+                <div class="dong-tt"><span class="nhan">Bảo hiểm hiện có</span><span class="val" id="v-bhhienco"></span></div>
+                <div class="dong-tt"><span class="nhan">Mục tiêu tài chính</span><span class="val" id="v-muctieu"></span></div>
+            </div>
+            <div class="ket-qua-box">
+                <div class="tong" style="border-top:none;padding-top:0;margin-top:0;">
+                    <span class="nhan">Số tiền bảo hiểm nên đề xuất</span>
+                    <span class="so" id="v-dexuat">0 ₫</span>
+                </div>
+            </div>
+            <div class="field" style="margin-top:14px;">
+                <label>Ghi chú</label>
+                <div id="v-ghichu" style="font-size:13.5px;color:var(--text);">—</div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" id="btnXuatBaoCaoFna" onclick="xuatBaoCaoFNA()">Xuất báo cáo</button>
+                <button type="button" class="btn btn-outline" onclick="dongModalView()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN XÓA -->
+    <div class="modal-overlay" id="modalXoa">
+        <div class="modal-card modal-confirm">
+            <h3>Xóa phân tích nhu cầu tài chính?</h3>
+            <p>Bạn có chắc muốn xóa bản ghi FNA của <b id="xoaTenFna"></b>? Hành động này không thể hoàn tác.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalXoa()">Hủy</button>
+                <button type="button" class="btn btn-primary" id="btnXacNhanXoa" style="background:#e0424a" onclick="xoaFnaXacNhan()">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // Chuỗi số (có thể có dấu phẩy nghìn) -> number, chấp nhận rỗng = 0
+        function soThuc(s) {
+            if (!s) return 0;
+            const sach = String(s).replace(/[.,]/g, '');
+            const n = parseFloat(sach);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function tienVN(n) {
+            n = Math.round(n || 0);
+            return n.toLocaleString('vi-VN') + ' ₫';
+        }
+
+        const MUC_TIEU_TAI_CHINH = ["Bảo vệ thu nhập gia đình", "Giáo dục con cái", "Hưu trí", "Tích lũy tài sản", "Khác"];
+
+        function napMucTieuTaiChinh() {
+            const sel = document.getElementById('f-muctieu');
+            sel.innerHTML = MUC_TIEU_TAI_CHINH.map(m => `<option value="${m}">${m}</option>`).join('');
+        }
+
+        /* ================= TÍNH KẾT QUẢ ĐỀ XUẤT NGAY TRÊN FORM ================= */
+        function capNhatKetQua() {
+            const thuNhap = soThuc(document.getElementById('f-thunhap').value);
+            const soNam = soThuc(document.getElementById('f-sonambaove').value) || 10;
+            const no = soThuc(document.getElementById('f-nohienco').value);
+            const taiSan = soThuc(document.getElementById('f-taisan').value);
+            const bhHienCo = soThuc(document.getElementById('f-baohiemhienco').value);
+
+            const nhuCau = thuNhap * 12 * soNam;
+            const deXuat = Math.max(0, nhuCau + no - taiSan - bhHienCo);
+
+            document.getElementById('kq-nhucau').textContent = tienVN(nhuCau);
+            document.getElementById('kq-no').textContent = tienVN(no);
+            document.getElementById('kq-taisan').textContent = tienVN(taiSan);
+            document.getElementById('kq-bhhienco').textContent = tienVN(bhHienCo);
+            document.getElementById('kq-dexuat').textContent = tienVN(deXuat);
+        }
+
+        /* ================= DANH SÁCH / TÌM KIẾM ================= */
+        let fnaList = [];
+
+        async function loadFNA(tuKhoa) {
+            try {
+                fnaList = await goiBridge('LayDanhSachFNA', tuKhoa || '');
+                renderTable(fnaList);
+            } catch (e) {
+                showToast('Không tải được danh sách FNA: ' + e.message);
+            }
+        }
+
+        function timKiem() {
+            loadFNA(document.getElementById('fna-search').value.trim());
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById('fna-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="8">Chưa có phân tích nhu cầu tài chính nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(f => `
+                        <tr>
+                            <td>${escapeHtml(f.mafna)}</td>
+                            <td>${escapeHtml(f.tenkhachhang)}</td>
+                            <td>${escapeHtml(f.sdtkhachhang)}</td>
+                            <td>${escapeHtml(f.muctieutaichinh)}</td>
+                            <td>${escapeHtml(f.sonambaovemongmuon)} năm</td>
+                            <td class="tien-de-xuat">${tienVN(soThuc(f.sotiendexuat))}</td>
+                            <td>${escapeHtml(f.nguoiphutrach)}</td>
+                            <td class="row-actions">
+                                <button class="btn btn-outline btn-sm" onclick="moModalView(${f.id})">Xem</button>
+                                <button class="btn btn-outline btn-sm" onclick="moModalSua(${f.id})">Sửa</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalXoa(${f.id}, ${JSON.stringify(f.tenkhachhang)})'>Xóa</button>
+                            </td>
+                        </tr>`).join('');
+        }
+
+        /* ================= MODAL THÊM / SỬA ================= */
+        function moModalThem() {
+            document.getElementById('modalFormTitle').textContent = 'Tạo phân tích nhu cầu tài chính mới';
+            document.getElementById('formFNA').reset();
+            document.getElementById('f-id').value = '';
+            napMucTieuTaiChinh();
+            anLoiForm();
+            capNhatKetQua();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        async function moModalSua(id) {
+            try {
+                const f = await goiBridge('LayFNAChiTiet', id);
+                if (f.error) { showToast(f.error); return; }
+
+                document.getElementById('modalFormTitle').textContent = 'Sửa phân tích nhu cầu tài chính';
+                document.getElementById('f-id').value = f.id;
+                document.getElementById('f-ten').value = f.tenkhachhang || '';
+                document.getElementById('f-sdt').value = f.sdtkhachhang || '';
+                document.getElementById('f-songuoiphuthuoc').value = f.songuoiphuthuoc || '';
+                document.getElementById('f-thunhap').value = f.thunhaphangthang || '';
+                document.getElementById('f-chitieu').value = f.chitieuhangthang || '';
+                document.getElementById('f-nohienco').value = f.nohienco || '';
+                document.getElementById('f-taisan').value = f.taisantichluy || '';
+                document.getElementById('f-baohiemhienco').value = f.baohiemhienco || '';
+                document.getElementById('f-sonambaove').value = f.sonambaovemongmuon || '';
+                document.getElementById('f-ghichu').value = f.ghichu || '';
+
+                napMucTieuTaiChinh();
+                document.getElementById('f-muctieu').value = f.muctieutaichinh || MUC_TIEU_TAI_CHINH[0];
+
+                anLoiForm();
+                capNhatKetQua();
+                document.getElementById('modalForm').classList.add('show');
+            } catch (e) {
+                showToast('Không tải được chi tiết FNA: ' + e.message);
+            }
+        }
+
+        function dongModalThem() {
+            document.getElementById('modalForm').classList.remove('show');
+        }
+
+        function hienLoiForm(msg) {
+            const el = document.getElementById('formError');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+        function anLoiForm() {
+            document.getElementById('formError').classList.remove('show');
+        }
+
+        async function luuFNA(e) {
+            e.preventDefault();
+            anLoiForm();
+
+            const id = document.getElementById('f-id').value;
+            const payload = {
+                tenkhachhang: document.getElementById('f-ten').value.trim(),
+                sdtkhachhang: document.getElementById('f-sdt').value.trim(),
+                songuoiphuthuoc: document.getElementById('f-songuoiphuthuoc').value.trim(),
+                thunhaphangthang: document.getElementById('f-thunhap').value.trim(),
+                chitieuhangthang: document.getElementById('f-chitieu').value.trim(),
+                nohienco: document.getElementById('f-nohienco').value.trim(),
+                taisantichluy: document.getElementById('f-taisan').value.trim(),
+                baohiemhienco: document.getElementById('f-baohiemhienco').value.trim(),
+                sonambaovemongmuon: document.getElementById('f-sonambaove').value.trim(),
+                muctieutaichinh: document.getElementById('f-muctieu').value,
+                ghichu: document.getElementById('f-ghichu').value.trim(),
+            };
+
+            if (!payload.tenkhachhang) {
+                hienLoiForm('Vui lòng nhập họ và tên khách hàng.');
+                return false;
+            }
+
+            const btn = document.getElementById('btnLuuFna');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                let ket;
+                if (id) {
+                    payload.id = Number(id);
+                    ket = await goiBridge('CapNhatFNA', JSON.stringify(payload));
+                } else {
+                    ket = await goiBridge('ThemFNA', JSON.stringify(payload));
+                }
+
+                if (!ket.success) {
+                    hienLoiForm(ket.message || 'Không thể lưu bản ghi FNA.');
+                    return false;
+                }
+
+                dongModalThem();
+                showToast(id ? 'Đã cập nhật phân tích nhu cầu tài chính.' : 'Đã tạo phân tích nhu cầu tài chính mới.', false);
+                await loadFNA(document.getElementById('fna-search').value.trim());
+            } catch (err) {
+                hienLoiForm(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu';
+            }
+            return false;
+        }
+
+        /* ================= MODAL XEM CHI TIẾT ================= */
+        let _fnaDangXem = null;
+
+        async function moModalView(id) {
+            try {
+                const f = await goiBridge('LayFNAChiTiet', id);
+                if (f.error) { showToast(f.error); return; }
+
+                _fnaDangXem = f;
+
+                document.getElementById('v-ma').textContent = f.mafna || '';
+                document.getElementById('v-ten').textContent = f.tenkhachhang || '';
+                document.getElementById('v-sdt').textContent = f.sdtkhachhang || '—';
+                document.getElementById('v-npt').textContent = f.nguoiphutrach || '—';
+                document.getElementById('v-thunhap').textContent = tienVN(soThuc(f.thunhaphangthang));
+                document.getElementById('v-chitieu').textContent = tienVN(soThuc(f.chitieuhangthang));
+                document.getElementById('v-phuthuoc').textContent = f.songuoiphuthuoc || '0';
+                document.getElementById('v-sonam').textContent = (f.sonambaovemongmuon || '10') + ' năm';
+                document.getElementById('v-no').textContent = tienVN(soThuc(f.nohienco));
+                document.getElementById('v-taisan').textContent = tienVN(soThuc(f.taisantichluy));
+                document.getElementById('v-bhhienco').textContent = tienVN(soThuc(f.baohiemhienco));
+                document.getElementById('v-muctieu').textContent = f.muctieutaichinh || '—';
+                document.getElementById('v-dexuat').textContent = tienVN(soThuc(f.sotiendexuat));
+                document.getElementById('v-ghichu').textContent = f.ghichu || '—';
+
+                document.getElementById('modalView').classList.add('show');
+            } catch (e) {
+                showToast('Không tải được chi tiết FNA: ' + e.message);
+            }
+        }
+
+        function dongModalView() {
+            document.getElementById('modalView').classList.remove('show');
+        }
+
+        /* ================= XUẤT BÁO CÁO FNA (4.5 Generate FNA Report) ================= */
+        async function xuatBaoCaoFNA() {
+            if (!_fnaDangXem) return;
+            const f = _fnaDangXem;
+            const btn = document.getElementById('btnXuatBaoCaoFna');
+            btn.disabled = true;
+            const chuGoc = btn.textContent;
+            btn.textContent = 'Đang xuất...';
+            try {
+                const cot = ['Chỉ tiêu', 'Giá trị'];
+                const dong = [
+                    ['Mã FNA', f.mafna || ''],
+                    ['Khách hàng', f.tenkhachhang || ''],
+                    ['SĐT', f.sdtkhachhang || ''],
+                    ['Người phụ trách', f.nguoiphutrach || ''],
+                    ['Thu nhập/tháng', tienVN(soThuc(f.thunhaphangthang))],
+                    ['Chi tiêu/tháng', tienVN(soThuc(f.chitieuhangthang))],
+                    ['Số người phụ thuộc', f.songuoiphuthuoc || '0'],
+                    ['Số năm cần bảo vệ', (f.sonambaovemongmuon || '10') + ' năm'],
+                    ['Nợ hiện có', tienVN(soThuc(f.nohienco))],
+                    ['Tài sản tích lũy', tienVN(soThuc(f.taisantichluy))],
+                    ['Bảo hiểm hiện có', tienVN(soThuc(f.baohiemhienco))],
+                    ['Mục tiêu tài chính', f.muctieutaichinh || ''],
+                    ['', ''],
+                    ['SỐ TIỀN BẢO HIỂM NÊN ĐỀ XUẤT', tienVN(soThuc(f.sotiendexuat))],
+                    ['Ghi chú', f.ghichu || ''],
+                ];
+
+                webDownloadCsv('BaoCaoFNA_' + (f.mafna || ''), cot, dong);
+                showToast('Đã tải báo cáo CSV.', false);
+            } catch (e) {
+                showToast('Lỗi khi xuất báo cáo: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = chuGoc;
+            }
+        }
+
+        /* ================= MODAL XÓA ================= */
+        let _dangXoaId = null;
+
+        function moModalXoa(id, ten) {
+            _dangXoaId = id;
+            document.getElementById('xoaTenFna').textContent = ten || '';
+            document.getElementById('modalXoa').classList.add('show');
+        }
+
+        function dongModalXoa() {
+            document.getElementById('modalXoa').classList.remove('show');
+            _dangXoaId = null;
+        }
+
+        async function xoaFnaXacNhan() {
+            if (!_dangXoaId) return;
+            const btn = document.getElementById('btnXacNhanXoa');
+            btn.disabled = true;
+            btn.textContent = 'Đang xóa...';
+            try {
+                const ket = await goiBridge('XoaFNA', _dangXoaId);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể xóa bản ghi FNA.');
+                    return;
+                }
+                showToast('Đã xóa bản ghi FNA.', false);
+                dongModalXoa();
+                await loadFNA(document.getElementById('fna-search').value.trim());
+            } catch (e) {
+                showToast('Lỗi khi xóa: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xóa';
+            }
+        }
+
+        /* ================= KHỞI TẠO TRANG ================= */
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar();
+            napMucTieuTaiChinh();
+            const q = new URLSearchParams(location.search).get('q');
+            if (q) document.getElementById('fna-search').value = q;
+            loadFNA(q || '');
+        });
+    </script>
+    <script src="creation-wizard.js"></script>
+</body>
+</html>

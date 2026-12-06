@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Báo cáo</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 18px 20px;
+        }
+
+            .stat-card .stat-label {
+                font-size: 12.5px;
+                color: var(--text-mute);
+                font-weight: 600;
+                margin-bottom: 8px;
+            }
+
+            .stat-card .stat-value {
+                font-size: 26px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+            .stat-card .stat-sub {
+                font-size: 12px;
+                color: var(--text-mute);
+                margin-top: 4px;
+            }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .report-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 20px 22px;
+            margin-bottom: 16px;
+        }
+
+            .report-card h3 {
+                margin: 0 0 16px 0;
+                font-size: 14.5px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+            .report-card.full {
+                grid-column: 1 / -1;
+            }
+
+        .hbar-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 12.5px;
+        }
+
+            .hbar-row .hbar-label {
+                width: 140px;
+                flex-shrink: 0;
+                color: var(--text);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .hbar-row .hbar-track {
+                flex: 1;
+                background: #eef0f6;
+                border-radius: 6px;
+                height: 18px;
+                overflow: hidden;
+                position: relative;
+            }
+
+            .hbar-row .hbar-fill {
+                height: 100%;
+                background: linear-gradient(90deg, var(--blue-dark), var(--blue));
+                border-radius: 6px;
+                transition: width .3s;
+            }
+
+            .hbar-row .hbar-value {
+                width: 34px;
+                text-align: right;
+                flex-shrink: 0;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .vbar-wrap {
+            display: flex;
+            align-items: flex-end;
+            gap: 14px;
+            height: 160px;
+            padding-top: 10px;
+        }
+
+        .vbar-col {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+            .vbar-col .vbar-value {
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--text);
+                margin-bottom: 4px;
+            }
+
+            .vbar-col .vbar-bar {
+                width: 28px;
+                background: linear-gradient(180deg, var(--blue), var(--blue-dark));
+                border-radius: 6px 6px 0 0;
+                min-height: 4px;
+            }
+
+            .vbar-col .vbar-label {
+                font-size: 11px;
+                color: var(--text-mute);
+                margin-top: 8px;
+                text-align: center;
+            }
+
+        .empty-note {
+            color: var(--text-mute);
+            font-size: 12.5px;
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        @media (max-width:1100px) {
+            .stat-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .report-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div><div class="page-title">Báo cáo</div><p style="margin:4px 0 0;font-size:12.5px;color:var(--text-mute)">Thống kê tổng hợp toàn phễu bán hàng để xuất báo cáo (CSV) cho quản lý — khác với "Tổng quan"/"Trung tâm điều hành" vốn chỉ để xem nhanh hoạt động gần đây.</p></div>
+                <div style="display:flex;align-items:center;gap:14px;">
+                    <button class="btn btn-outline btn-sm" onclick="xuatBaoCaoCSV()" id="btnXuatBaoCao">⬇️ Xuất báo cáo (CSV)</button>
+</div>
+            </div>
+
+            <!-- STAT CARDS -->
+            <div class="stat-grid" id="statGrid">
+                <div class="stat-card">
+                    <div class="stat-label">Tổng khách hàng</div>
+                    <div class="stat-value" id="st-khachhang">–</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Lead đã chuyển đổi</div>
+                    <div class="stat-value" id="st-leadchuyendoi">–</div>
+                    <div class="stat-sub" id="st-leadtong"></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Báo giá khách đồng ý</div>
+                    <div class="stat-value" id="st-baogiadongy">–</div>
+                    <div class="stat-sub" id="st-baogiatong"></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Hợp đồng hiệu lực</div>
+                    <div class="stat-value" id="st-hopdonghieuluc">–</div>
+                    <div class="stat-sub" id="st-hopdongtong"></div>
+                </div>
+            </div>
+
+            <div class="report-grid">
+                <div class="report-card">
+                    <h3>Phễu chuyển đổi Lead</h3>
+                    <div id="bieuDoLead"></div>
+                </div>
+
+                <div class="report-card">
+                    <h3>Trạng thái Báo giá</h3>
+                    <div id="bieuDoBaoGia"></div>
+                </div>
+
+                <div class="report-card">
+                    <h3>Trạng thái Hợp đồng</h3>
+                    <div id="bieuDoHopDong"></div>
+                </div>
+
+                <div class="report-card">
+                    <h3>Top sản phẩm theo số hợp đồng đã ký</h3>
+                    <div id="bieuDoSanPham"></div>
+                </div>
+
+                <div class="report-card full">
+                    <h3>Hợp đồng ký mới theo tháng (6 tháng gần nhất)</h3>
+                    <div id="bieuDoTheoThang"></div>
+                </div>
+
+                <div class="report-card full">
+                    <h3>Hiệu suất theo người phụ trách</h3>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Người phụ trách</th>
+                                    <th>Số Lead phụ trách</th>
+                                    <th>Số Hợp đồng đã ký</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bangHieuSuat"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 11.5 CUSTOMER FEEDBACK -->
+                <div class="report-card full">
+                    <h3>Phản hồi khách hàng</h3>
+                    <div class="field" style="max-width:320px;margin-bottom:10px;">
+                        <input type="text" id="ph-search" placeholder="Tìm theo mã hồ sơ hoặc họ tên..." oninput="timKiemPhanHoi()">
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Mã hồ sơ</th>
+                                    <th>Khách hàng</th>
+                                    <th>Đánh giá</th>
+                                    <th>Nội dung</th>
+                                    <th>Thời gian</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bangPhanHoi"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        /* ================= VẼ BIỂU ĐỒ CSS ================= */
+        function veBieuDoNgang(containerId, list) {
+            const el = document.getElementById(containerId);
+            if (!list || list.length === 0) {
+                el.innerHTML = '<div class="empty-note">Chưa có dữ liệu.</div>';
+                return;
+            }
+            const max = Math.max(1, ...list.map(x => x.soluong));
+            el.innerHTML = list.map(x => `
+                        <div class="hbar-row">
+                            <div class="hbar-label" title="${escapeHtml(x.nhan)}">${escapeHtml(x.nhan)}</div>
+                            <div class="hbar-track"><div class="hbar-fill" style="width:${Math.round((x.soluong / max) * 100)}%"></div></div>
+                            <div class="hbar-value">${x.soluong}</div>
+                        </div>`).join('');
+        }
+
+        function veBieuDoDoc(containerId, list) {
+            const el = document.getElementById(containerId);
+            if (!list || list.length === 0) {
+                el.innerHTML = '<div class="empty-note">Chưa có dữ liệu.</div>';
+                return;
+            }
+            const max = Math.max(1, ...list.map(x => x.soluong));
+            el.innerHTML = `<div class="vbar-wrap">` + list.map(x => `
+                        <div class="vbar-col">
+                            <div class="vbar-value">${x.soluong}</div>
+                            <div class="vbar-bar" style="height:${Math.max(4, Math.round((x.soluong / max) * 130))}px"></div>
+                            <div class="vbar-label">${escapeHtml(x.nhan)}</div>
+                        </div>`).join('') + `</div>`;
+        }
+
+        /* ================= TẢI DỮ LIỆU ================= */
+        async function taiTongQuan() {
+            try {
+                const tk = await goiBridge('LayThongKeTongQuan');
+                document.getElementById('st-khachhang').textContent = tk.tongkhachhang;
+                document.getElementById('st-leadchuyendoi').textContent = tk.leadchuyendoi;
+                document.getElementById('st-leadtong').textContent = `/ ${tk.tonglead} tổng lead`;
+                document.getElementById('st-baogiadongy').textContent = tk.baogiadongy;
+                document.getElementById('st-baogiatong').textContent = `/ ${tk.tongbaogia} tổng báo giá`;
+                document.getElementById('st-hopdonghieuluc').textContent = tk.hopdonghieuluc;
+                document.getElementById('st-hopdongtong').textContent = `/ ${tk.tonghopdong} tổng hợp đồng`;
+            } catch (e) {
+                showToast('Không tải được số liệu tổng quan: ' + e.message);
+            }
+        }
+
+        async function taiBieuDoLead() {
+            try {
+                const list = await goiBridge('ThongKeLeadTheoTrangThai');
+                veBieuDoNgang('bieuDoLead', list);
+            } catch (e) {
+                document.getElementById('bieuDoLead').innerHTML = '<div class="empty-note">Không tải được dữ liệu.</div>';
+            }
+        }
+
+        async function taiBieuDoBaoGia() {
+            try {
+                const list = await goiBridge('ThongKeBaoGiaTheoTrangThai');
+                veBieuDoNgang('bieuDoBaoGia', list);
+            } catch (e) {
+                document.getElementById('bieuDoBaoGia').innerHTML = '<div class="empty-note">Không tải được dữ liệu.</div>';
+            }
+        }
+
+        async function taiBieuDoHopDong() {
+            try {
+                const list = await goiBridge('ThongKeHopDongTheoTrangThai');
+                veBieuDoNgang('bieuDoHopDong', list);
+            } catch (e) {
+                document.getElementById('bieuDoHopDong').innerHTML = '<div class="empty-note">Không tải được dữ liệu.</div>';
+            }
+        }
+
+        async function taiBieuDoSanPham() {
+            try {
+                const list = await goiBridge('ThongKeHopDongTheoSanPham');
+                veBieuDoNgang('bieuDoSanPham', list.slice(0, 8));
+            } catch (e) {
+                document.getElementById('bieuDoSanPham').innerHTML = '<div class="empty-note">Không tải được dữ liệu.</div>';
+            }
+        }
+
+        async function taiBieuDoTheoThang() {
+            try {
+                const list = await goiBridge('ThongKeHopDongTheoThang', 6);
+                veBieuDoDoc('bieuDoTheoThang', list);
+            } catch (e) {
+                document.getElementById('bieuDoTheoThang').innerHTML = '<div class="empty-note">Không tải được dữ liệu.</div>';
+            }
+        }
+
+        async function taiBangHieuSuat() {
+            const tbody = document.getElementById('bangHieuSuat');
+            try {
+                const list = await goiBridge('ThongKeHieuSuatNguoiPhuTrach');
+                if (!list || list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-mute);padding:20px;">Chưa có dữ liệu.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = list.map(x => `
+                            <tr>
+                                <td>${escapeHtml(x.nguoiphutrach)}</td>
+                                <td>${x.solead}</td>
+                                <td>${x.sohopdong}</td>
+                            </tr>`).join('');
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-mute);padding:20px;">Không tải được dữ liệu.</td></tr>';
+            }
+        }
+
+        /* ================= XUẤT BÁO CÁO CSV (12.5 Export Report) ================= */
+        async function xuatBaoCaoCSV() {
+            const btn = document.getElementById('btnXuatBaoCao');
+            btn.disabled = true;
+            const chuGoc = btn.textContent;
+            btn.textContent = 'Đang xuất...';
+            try {
+                const tk = await goiBridge('LayThongKeTongQuan');
+                const hieuSuat = await goiBridge('ThongKeHieuSuatNguoiPhuTrach');
+
+                const cot = ['Chỉ tiêu', 'Giá trị'];
+                const dong = [
+                    ['Tổng khách hàng', tk.tongkhachhang],
+                    ['Lead đã chuyển đổi', `${tk.leadchuyendoi} / ${tk.tonglead}`],
+                    ['Báo giá đồng ý', `${tk.baogiadongy} / ${tk.tongbaogia}`],
+                    ['Hợp đồng hiệu lực', `${tk.hopdonghieuluc} / ${tk.tonghopdong}`],
+                    ['', ''],
+                    ['Người phụ trách', 'Số lead / Số hợp đồng'],
+                    ...(hieuSuat || []).map(x => [x.nguoiphutrach, `${x.solead} lead / ${x.sohopdong} hợp đồng`]),
+                ];
+
+                webDownloadCsv('BaoCaoTongQuan', cot, dong);
+                showToast('Đã tải báo cáo CSV.', false);
+            } catch (e) {
+                showToast('Lỗi khi xuất báo cáo: ' + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = chuGoc;
+            }
+        }
+
+        /* ================= 11.5 CUSTOMER FEEDBACK ================= */
+        function saoHtml(diem) {
+            const d = Number(diem) || 0;
+            return '<span style="color:#f5a623;letter-spacing:1px;">' + '★'.repeat(d) + '</span><span style="color:#d8dde8;letter-spacing:1px;">' + '★'.repeat(5 - d) + '</span>';
+        }
+
+        async function taiBangPhanHoi(tuKhoa) {
+            const tbody = document.getElementById('bangPhanHoi');
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-mute);padding:20px;">Đang tải...</td></tr>';
+            try {
+                const list = await goiBridge('LayDanhSachPhanHoi', tuKhoa || '');
+                if (!list || list.error || list.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-mute);padding:20px;">Chưa có phản hồi nào.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = list.map(p => `
+                            <tr>
+                                <td>${escapeHtml(p.mahoso)}</td>
+                                <td>${escapeHtml(p.hoten)}${p.sdt ? ' <span style="color:var(--text-mute);">(' + escapeHtml(p.sdt) + ')</span>' : ''}</td>
+                                <td>${saoHtml(p.diem)}</td>
+                                <td>${escapeHtml(p.noidung)}</td>
+                                <td>${escapeHtml(p.thoigian)}</td>
+                            </tr>`).join('');
+            } catch (e) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-mute);padding:20px;">Không tải được dữ liệu.</td></tr>';
+            }
+        }
+
+        let _phTimer = null;
+        function timKiemPhanHoi() {
+            clearTimeout(_phTimer);
+            _phTimer = setTimeout(() => taiBangPhanHoi(document.getElementById('ph-search').value.trim()), 300);
+        }
+
+        /* ================= INIT ================= */
+        renderSidebar();
+        taiTongQuan();
+        taiBieuDoLead();
+        taiBieuDoBaoGia();
+        taiBieuDoHopDong();
+        taiBieuDoSanPham();
+        taiBieuDoTheoThang();
+        taiBangHieuSuat();
+        taiBangPhanHoi('');
+    </script>
+</body>
+</html>

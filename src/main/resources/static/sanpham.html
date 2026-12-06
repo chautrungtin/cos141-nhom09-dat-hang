@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ Thống Quản Lý Bảo Hiểm - Sản phẩm</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .list-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            padding: 22px 24px;
+        }
+
+        .list-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+            .list-head h2 {
+                margin: 0;
+                font-size: 17px;
+                font-weight: 700;
+            }
+
+        .empty-row td {
+            text-align: center;
+            color: var(--text-mute);
+            padding: 30px 12px;
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .search-row select {
+            padding: 9px 11px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 13.5px;
+            background: #fff;
+            min-width: 160px;
+        }
+
+        .sp-pill {
+            font-size: 11.5px;
+            padding: 3px 9px;
+            border-radius: 20px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+            .sp-pill.dangban {
+                background: var(--green-soft);
+                color: var(--green);
+            }
+
+            .sp-pill.ngungban {
+                background: #fdeaea;
+                color: #c0392b;
+            }
+
+        /* 5.2 So sánh sản phẩm */
+        .sp-check-col { width: 34px; text-align: center; }
+
+        .compare-bar-btn { position: relative; }
+
+            .compare-bar-btn .badge-count {
+                display: inline-block;
+                min-width: 16px;
+                padding: 0 5px;
+                border-radius: 10px;
+                background: rgba(255,255,255,0.28);
+                font-size: 11px;
+                margin-left: 6px;
+            }
+
+        .compare-modal-card { width: min(94vw, 980px); }
+
+        .compare-scroll { overflow-x: auto; }
+
+        table.compare-table { width: 100%; border-collapse: collapse; }
+
+            table.compare-table th, table.compare-table td {
+                border: 1px solid var(--border);
+                padding: 9px 12px;
+                font-size: 12.5px;
+                vertical-align: top;
+                text-align: left;
+            }
+
+            table.compare-table thead th {
+                background: var(--blue-soft);
+                color: var(--blue);
+                position: sticky;
+                top: 0;
+            }
+
+            table.compare-table th.attr-col {
+                width: 150px;
+                background: #f6f7fb;
+                color: var(--text-mute);
+                font-weight: 600;
+                white-space: nowrap;
+            }
+
+            table.compare-table tr.section-row td, table.compare-table tr.section-row th {
+                background: #eef1fb;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+            table.compare-table td.prod-name { font-weight: 700; color: var(--text); }
+
+        .compare-empty { padding: 30px; text-align: center; color: var(--text-mute); font-size: 13px; }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15,27,61,0.45);
+            align-items: center;
+            justify-content: center;
+            z-index: 500;
+        }
+
+            .modal-overlay.show {
+                display: flex;
+            }
+
+            .modal-overlay.layer2 {
+                z-index: 600;
+            }
+
+        .modal-card {
+            background: var(--card);
+            border-radius: var(--radius);
+            box-shadow: 0 16px 40px rgba(15,27,61,0.22);
+            width: 480px;
+            max-width: 92vw;
+            padding: 24px 26px 20px 26px;
+            max-height: 88vh;
+            overflow-y: auto;
+        }
+
+            .modal-card.wide {
+                width: 620px;
+            }
+
+            .modal-card h3 {
+                margin: 0 0 18px 0;
+                font-size: 16px;
+                font-weight: 700;
+                color: var(--text);
+            }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 6px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .modal-confirm p {
+            font-size: 13.5px;
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0 0 4px 0;
+        }
+
+        .field-error {
+            display: none;
+            background: #fdeaea;
+            color: #c0392b;
+            border: 1px solid #f6c9c9;
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 12.5px;
+            margin-bottom: 12px;
+        }
+
+            .field-error.show {
+                display: block;
+            }
+
+        .goi-table-wrap {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+
+        .goi-empty {
+            padding: 24px;
+            text-align: center;
+            color: var(--text-mute);
+            font-size: 12.5px;
+        }
+
+        .ss-table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+            .ss-table th, .ss-table td {
+                border: 1px solid var(--border);
+                padding: 10px 12px;
+                font-size: 13px;
+                vertical-align: top;
+                text-align: left;
+            }
+
+            .ss-table thead th {
+                background: var(--bg-soft, #f6f7fb);
+                font-weight: 700;
+            }
+
+        .ss-label {
+            font-weight: 600;
+            background: var(--bg-soft, #f6f7fb);
+            white-space: nowrap;
+        }
+
+        .ss-goi-label {
+            color: #6d5bd0;
+        }
+
+        .ss-mute {
+            color: var(--text-mute);
+            font-size: 11.5px;
+        }
+    </style>
+    <link rel="stylesheet" href="creation-wizard.css">
+</head>
+<body>
+
+    <div id="toast"></div>
+
+    <div class="app">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand"><div class="logo">IF</div><div><div class="name" id="brandUserName">InsureFlow</div><div class="sub" id="brandUserRole">Tư vấn viên</div></div></div>
+            <div id="sidebar-nav"></div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="main">
+            <div class="topbar">
+                <div class="page-title">Sản phẩm</div>
+</div>
+
+            <div class="list-card">
+                <div class="list-head">
+                    <h2>Danh sách sản phẩm bảo hiểm</h2>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn btn-outline btn-sm" id="btnSoSanh" onclick="moModalSoSanh()" disabled>⇄ So sánh (<span id="soSanhCount">0</span>)</button>
+                        <button class="btn btn-primary btn-sm" onclick="moModalThem()">+ Thêm sản phẩm</button>
+                    </div>
+                </div>
+
+                <div class="search-row">
+                    <input type="text" id="sp-search" placeholder="Tìm theo tên hoặc mã sản phẩm..." onkeydown="if(event.key==='Enter') timKiem()">
+                    <select id="sp-locnhom" onchange="timKiem()">
+                        <option value="">Tất cả nhóm</option>
+                        <option value="Nhân thọ">Nhân thọ</option>
+                        <option value="Sức khỏe">Sức khỏe</option>
+                        <option value="Tai nạn">Tai nạn</option>
+                        <option value="Hưu trí">Hưu trí</option>
+                        <option value="Giáo dục">Giáo dục</option>
+                        <option value="Đầu tư">Đầu tư</option>
+                    </select>
+                    <select id="sp-loctt" onchange="timKiem()">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="Đang bán">Đang bán</option>
+                        <option value="Ngừng bán">Ngừng bán</option>
+                    </select>
+                    <button class="btn btn-outline" onclick="timKiem()">🔍 Tìm kiếm</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:34px"></th>
+                                <th>Mã SP</th>
+                                <th>Tên sản phẩm</th>
+                                <th>Nhóm</th>
+                                <th>Thời hạn BH</th>
+                                <th>Thời hạn đóng phí</th>
+                                <th>Trạng thái</th>
+                                <th style="width:260px">Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sp-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL THÊM / SỬA SẢN PHẨM -->
+    <div class="modal-overlay" id="modalForm">
+        <div class="modal-card">
+            <h3 id="modalFormTitle">Thêm sản phẩm mới</h3>
+            <div id="formError" class="field-error"></div>
+            <form id="formSanPham" onsubmit="return luuSanPham(event)">
+                <input type="hidden" id="f-id">
+                <div class="field" data-step="1">
+                    <label>Tên sản phẩm <span class="req">*</span></label>
+                    <input type="text" id="f-ten" required>
+                </div>
+                <div class="grid" data-step="1">
+                    <div class="field">
+                        <label>Nhóm sản phẩm</label>
+                        <select id="f-nhom">
+                            <option value="">-- Chọn nhóm --</option>
+                            <option value="Nhân thọ">Nhân thọ</option>
+                            <option value="Sức khỏe">Sức khỏe</option>
+                            <option value="Tai nạn">Tai nạn</option>
+                            <option value="Hưu trí">Hưu trí</option>
+                            <option value="Giáo dục">Giáo dục</option>
+                            <option value="Đầu tư">Đầu tư</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Thời hạn bảo hiểm</label>
+                        <input type="text" id="f-thoihanbh" placeholder="VD: 10-20 năm">
+                    </div>
+                </div>
+                <div class="field" data-step="2">
+                    <label>Thời hạn đóng phí</label>
+                    <input type="text" id="f-thoihandp" placeholder="VD: 5-15 năm">
+                </div>
+                <div class="field" data-step="2">
+                    <label>Mô tả</label>
+                    <textarea id="f-mota" rows="3"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalThem()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnLuuSp">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL QUẢN LÝ GÓI SẢN PHẨM -->
+    <div class="modal-overlay" id="modalGoi">
+        <div class="modal-card wide">
+            <h3>Các gói của sản phẩm — <span id="goiTenSp"></span></h3>
+
+            <div class="goi-table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tên gói</th>
+                            <th>Số tiền BH</th>
+                            <th>Phí định kỳ</th>
+                            <th>Quyền lợi</th>
+                            <th style="width:120px">Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="goi-tbody"></tbody>
+                </table>
+            </div>
+
+            <button class="btn btn-outline btn-sm" onclick="moModalGoiForm()">+ Thêm gói</button>
+
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalGoi()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL THÊM / SỬA GÓI (lớp trên modalGoi) -->
+    <div class="modal-overlay layer2" id="modalGoiForm">
+        <div class="modal-card">
+            <h3 id="modalGoiFormTitle">Thêm gói sản phẩm</h3>
+            <div id="goiFormError" class="field-error"></div>
+            <form id="formGoi" onsubmit="return luuGoi(event)">
+                <input type="hidden" id="g-id">
+                <div class="field">
+                    <label>Tên gói <span class="req">*</span></label>
+                    <input type="text" id="g-tengoi" placeholder="VD: Cơ bản, Nâng cao, VIP" required>
+                </div>
+                <div class="grid">
+                    <div class="field">
+                        <label>Số tiền bảo hiểm</label>
+                        <input type="text" id="g-sotien" data-only-so="tien" maxlength="15" placeholder="VD: 500000000">
+                    </div>
+                    <div class="field">
+                        <label>Phí định kỳ</label>
+                        <input type="text" id="g-phi" data-only-so="tien" maxlength="15" placeholder="VD: 5000000">
+                    </div>
+                </div>
+                <div class="field">
+                    <label>Quyền lợi</label>
+                    <textarea id="g-quyenloi" rows="3" placeholder="Mô tả quyền lợi chính của gói"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="dongModalGoiForm()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" id="btnLuuGoi">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 5.2 SO SÁNH SẢN PHẨM -->
+    <div class="modal-overlay" id="modalSoSanh">
+        <div class="modal-card wide">
+            <h3>So sánh sản phẩm</h3>
+            <div id="soSanhBody"></div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalSoSanh()">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL XÁC NHẬN XÓA SẢN PHẨM -->
+    <div class="modal-overlay" id="modalXoa">
+        <div class="modal-card modal-confirm">
+            <h3>Xóa sản phẩm?</h3>
+            <p>Bạn có chắc muốn xóa sản phẩm <b id="xoaTenSp"></b>? Toàn bộ gói của sản phẩm này cũng sẽ bị xóa.</p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline" onclick="dongModalXoa()">Hủy</button>
+                <button type="button" class="btn btn-primary" id="btnXacNhanXoa" style="background:#e0424a" onclick="xoaSanPhamXacNhan()">Xóa</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+<script src="sidebar-nav.js"></script>
+    <script>
+
+
+        function showToast(msg, isError) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.background = isError === false ? '#16a34a' : '#e0424a';
+            t.classList.add('show');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function spPillClass(trangThai) {
+            return trangThai === 'Ngừng bán' ? 'ngungban' : 'dangban';
+        }
+
+        /* ================= DANH SÁCH / TÌM KIẾM ================= */
+        let sanPhamList = [];
+
+        async function loadSanPham(tuKhoa, nhom, trangThai) {
+            try {
+                sanPhamList = await goiBridge('LayDanhSachSanPham', tuKhoa || '', nhom || '', trangThai || '');
+                renderTable(sanPhamList);
+            } catch (e) {
+                showToast('Không tải được danh sách sản phẩm: ' + e.message);
+            }
+        }
+
+        function timKiem() {
+            const tuKhoa = document.getElementById('sp-search').value.trim();
+            const nhom = document.getElementById('sp-locnhom').value;
+            const tt = document.getElementById('sp-loctt').value;
+            loadSanPham(tuKhoa, nhom, tt);
+        }
+
+        function renderTable(list) {
+            const tbody = document.getElementById('sp-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="7">Không có sản phẩm nào.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(sp => `
+                        <tr>
+                            <td><input type="checkbox" class="ss-check" value="${sp.id}" ${soSanhSet.has(sp.id) ? 'checked' : ''} onchange="toggleSoSanh(${sp.id}, this.checked)"></td>
+                            <td>${escapeHtml(sp.masanpham)}</td>
+                            <td>${escapeHtml(sp.tensanpham)}</td>
+                            <td>${escapeHtml(sp.nhom)}</td>
+                            <td>${escapeHtml(sp.thoihanbh)}</td>
+                            <td>${escapeHtml(sp.thoihandongphi)}</td>
+                            <td><span class="sp-pill ${spPillClass(sp.trangthai)}">${escapeHtml(sp.trangthai)}</span></td>
+                            <td class="row-actions">
+                                <button class="btn btn-outline btn-sm" onclick='moModalSua(${sp.id})'>Sửa</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalGoi(${sp.id})'>Gói SP</button>
+                                <button class="btn btn-outline btn-sm" onclick='doiTrangThai(${sp.id}, ${JSON.stringify(sp.trangthai)})'>${sp.trangthai === 'Ngừng bán' ? 'Mở bán' : 'Ngừng bán'}</button>
+                                <button class="btn btn-outline btn-sm" onclick='moModalXoa(${sp.id}, ${JSON.stringify(sp.tensanpham)})'>Xóa</button>
+                            </td>
+                        </tr>`).join('');
+        }
+
+        /* ================= 5.2 SO SÁNH SẢN PHẨM ================= */
+        let soSanhSet = new Set();
+
+        function capNhatNutSoSanh() {
+            document.getElementById('soSanhCount').textContent = soSanhSet.size;
+            const btn = document.getElementById('btnSoSanh');
+            btn.disabled = soSanhSet.size < 2;
+        }
+
+        function toggleSoSanh(id, checked) {
+            if (checked) {
+                if (soSanhSet.size >= 3) {
+                    showToast('Chỉ có thể so sánh tối đa 3 sản phẩm cùng lúc.');
+                    // bỏ tick lại checkbox vừa chọn
+                    const cb = document.querySelector(`.ss-check[value="${id}"]`);
+                    if (cb) cb.checked = false;
+                    return;
+                }
+                soSanhSet.add(id);
+            } else {
+                soSanhSet.delete(id);
+            }
+            capNhatNutSoSanh();
+        }
+
+        async function moModalSoSanh() {
+            if (soSanhSet.size < 2) return;
+            const body = document.getElementById('soSanhBody');
+            body.innerHTML = '<p style="color:var(--text-mute)">Đang tải dữ liệu so sánh...</p>';
+            document.getElementById('modalSoSanh').classList.add('show');
+
+            try {
+                const ids = Array.from(soSanhSet);
+                const chiTietList = await Promise.all(ids.map(id => goiBridge('LaySanPhamChiTiet', id)));
+                renderSoSanh(chiTietList);
+            } catch (e) {
+                body.innerHTML = '<p style="color:#e0424a">Không tải được dữ liệu so sánh: ' + escapeHtml(e.message) + '</p>';
+            }
+        }
+
+        function dongModalSoSanh() {
+            document.getElementById('modalSoSanh').classList.remove('show');
+        }
+
+        function renderSoSanh(list) {
+            const body = document.getElementById('soSanhBody');
+            if (!list || list.length === 0) {
+                body.innerHTML = '<p style="color:var(--text-mute)">Không có dữ liệu.</p>';
+                return;
+            }
+
+            const soGoiToiDa = Math.max(0, ...list.map(sp => (sp.goi || []).length));
+
+            const hangThuocTinh = [
+                { nhan: 'Mã sản phẩm', lay: sp => sp.masanpham },
+                { nhan: 'Nhóm sản phẩm', lay: sp => sp.nhom },
+                { nhan: 'Thời hạn bảo hiểm', lay: sp => sp.thoihanbh },
+                { nhan: 'Thời hạn đóng phí', lay: sp => sp.thoihandongphi },
+                { nhan: 'Trạng thái', lay: sp => sp.trangthai },
+                { nhan: 'Mô tả', lay: sp => sp.mota },
+                { nhan: 'Số gói hiện có', lay: sp => (sp.goi || []).length },
+            ];
+
+            let html = '<div class="table-wrap"><table class="ss-table"><thead><tr><th style="width:170px">Thuộc tính</th>';
+            html += list.map(sp => `<th>${escapeHtml(sp.tensanpham)}</th>`).join('');
+            html += '</tr></thead><tbody>';
+
+            hangThuocTinh.forEach(h => {
+                html += `<tr><td class="ss-label">${h.nhan}</td>`;
+                html += list.map(sp => `<td>${escapeHtml(h.lay(sp) ?? '') || '—'}</td>`).join('');
+                html += '</tr>';
+            });
+
+            for (let i = 0; i < soGoiToiDa; i++) {
+                html += `<tr><td class="ss-label ss-goi-label">Gói #${i + 1}</td>`;
+                html += list.map(sp => {
+                    const g = (sp.goi || [])[i];
+                    if (!g) return '<td>—</td>';
+                    return `<td><b>${escapeHtml(g.tengoi)}</b><br>
+                                <span class="ss-mute">STBH:</span> ${escapeHtml(g.sotienbaohiem) || '—'}<br>
+                                <span class="ss-mute">Phí:</span> ${escapeHtml(g.phidinhky) || '—'}<br>
+                                <span class="ss-mute">Quyền lợi:</span> ${escapeHtml(g.quyenloi) || '—'}</td>`;
+                }).join('');
+                html += '</tr>';
+            }
+
+            html += '</tbody></table></div>';
+            body.innerHTML = html;
+        }
+
+        /* ================= MODAL THÊM / SỬA SẢN PHẨM ================= */
+        function moModalThem() {
+            document.getElementById('modalFormTitle').textContent = 'Thêm sản phẩm mới';
+            document.getElementById('formSanPham').reset();
+            document.getElementById('f-id').value = '';
+            anLoiForm();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        function moModalSua(id) {
+            const sp = sanPhamList.find(x => x.id === id);
+            if (!sp) return;
+            document.getElementById('modalFormTitle').textContent = 'Sửa thông tin sản phẩm';
+            document.getElementById('f-id').value = sp.id;
+            document.getElementById('f-ten').value = sp.tensanpham || '';
+            document.getElementById('f-nhom').value = sp.nhom || '';
+            document.getElementById('f-thoihanbh').value = sp.thoihanbh || '';
+            document.getElementById('f-thoihandp').value = sp.thoihandongphi || '';
+            document.getElementById('f-mota').value = sp.mota || '';
+            anLoiForm();
+            document.getElementById('modalForm').classList.add('show');
+        }
+
+        function dongModalThem() {
+            document.getElementById('modalForm').classList.remove('show');
+        }
+
+        function hienLoiForm(msg) {
+            const el = document.getElementById('formError');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+        function anLoiForm() {
+            document.getElementById('formError').classList.remove('show');
+        }
+
+        async function luuSanPham(e) {
+            e.preventDefault();
+            anLoiForm();
+
+            const id = document.getElementById('f-id').value;
+            const payload = {
+                tensanpham: document.getElementById('f-ten').value.trim(),
+                nhom: document.getElementById('f-nhom').value,
+                thoihanbh: document.getElementById('f-thoihanbh').value.trim(),
+                thoihandongphi: document.getElementById('f-thoihandp').value.trim(),
+                mota: document.getElementById('f-mota').value.trim(),
+            };
+
+            if (!payload.tensanpham) {
+                hienLoiForm('Vui lòng nhập tên sản phẩm.');
+                return false;
+            }
+
+            const btn = document.getElementById('btnLuuSp');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                let ket;
+                if (id) {
+                    payload.id = Number(id);
+                    ket = await goiBridge('CapNhatSanPham', JSON.stringify(payload));
+                } else {
+                    ket = await goiBridge('ThemSanPham', JSON.stringify(payload));
+                }
+
+                if (!ket.success) {
+                    hienLoiForm(ket.message || 'Không thể lưu sản phẩm.');
+                    return false;
+                }
+
+                dongModalThem();
+                showToast(id ? 'Đã cập nhật sản phẩm.' : 'Đã thêm sản phẩm mới.', false);
+                timKiem();
+            } catch (err) {
+                hienLoiForm(err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu';
+            }
+            return false;
+        }
+
+        async function doiTrangThai(id, trangThaiHienTai) {
+            const trangThaiMoi = trangThaiHienTai === 'Ngừng bán' ? 'Đang bán' : 'Ngừng bán';
+            try {
+                const ket = await goiBridge('CapNhatTrangThaiSanPham', JSON.stringify({ id, trangthai: trangThaiMoi }));
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể đổi trạng thái.');
+                    return;
+                }
+                showToast('Đã đổi trạng thái sản phẩm.', false);
+                timKiem();
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            }
+        }
+
+        /* ================= MODAL GÓI SẢN PHẨM ================= */
+        let _spDangXemId = null;
+        let _goiList = [];
+
+        async function moModalGoi(id) {
+            const sp = sanPhamList.find(x => x.id === id);
+            if (!sp) return;
+            _spDangXemId = id;
+            document.getElementById('goiTenSp').textContent = sp.tensanpham || '';
+            document.getElementById('modalGoi').classList.add('show');
+            await taiGoi(id);
+        }
+
+        async function taiGoi(id) {
+            const tbody = document.getElementById('goi-tbody');
+            tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Đang tải...</td></tr>';
+            try {
+                const chiTiet = await goiBridge('LaySanPhamChiTiet', id);
+                _goiList = chiTiet.goi || [];
+                renderGoiTable(_goiList);
+            } catch (e) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Không tải được danh sách gói.</td></tr>';
+            }
+        }
+
+        function renderGoiTable(list) {
+            const tbody = document.getElementById('goi-tbody');
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="5">Chưa có gói nào cho sản phẩm này.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(g => `
+                        <tr>
+                            <td>${escapeHtml(g.tengoi)}</td>
+                            <td>${escapeHtml(g.sotienbaohiem)}</td>
+                            <td>${escapeHtml(g.phidinhky)}</td>
+                            <td>${escapeHtml(g.quyenloi)}</td>
+                            <td class="row-actions">
+                                <button class="btn btn-outline btn-sm" onclick='moModalGoiForm(${g.id})'>Sửa</button>
+                                <button class="btn btn-outline btn-sm" onclick='xoaGoi(${g.id})'>Xóa</button>
+                            </td>
+                        </tr>`).join('');
+        }
+
+        function dongModalGoi() {
+            document.getElementById('modalGoi').classList.remove('show');
+            _spDangXemId = null;
+        }
+
+        /* ================= MODAL THÊM / SỬA GÓI ================= */
+        function moModalGoiForm(goiId) {
+            document.getElementById('formGoi').reset();
+            document.getElementById('goiFormError').classList.remove('show');
+
+            if (goiId) {
+                const g = _goiList.find(x => x.id === goiId);
+                if (!g) return;
+                document.getElementById('modalGoiFormTitle').textContent = 'Sửa gói sản phẩm';
+                document.getElementById('g-id').value = g.id;
+                document.getElementById('g-tengoi').value = g.tengoi || '';
+                document.getElementById('g-sotien').value = g.sotienbaohiem || '';
+                document.getElementById('g-phi').value = g.phidinhky || '';
+                document.getElementById('g-quyenloi').value = g.quyenloi || '';
+            } else {
+                document.getElementById('modalGoiFormTitle').textContent = 'Thêm gói sản phẩm';
+                document.getElementById('g-id').value = '';
+            }
+
+            document.getElementById('modalGoiForm').classList.add('show');
+        }
+
+        function dongModalGoiForm() {
+            document.getElementById('modalGoiForm').classList.remove('show');
+        }
+
+        async function luuGoi(e) {
+            e.preventDefault();
+            const el = document.getElementById('goiFormError');
+            el.classList.remove('show');
+
+            const id = document.getElementById('g-id').value;
+            const payload = {
+                tengoi: document.getElementById('g-tengoi').value.trim(),
+                sotienbaohiem: document.getElementById('g-sotien').value.trim(),
+                phidinhky: document.getElementById('g-phi').value.trim(),
+                quyenloi: document.getElementById('g-quyenloi').value.trim(),
+            };
+
+            if (!payload.tengoi) {
+                el.textContent = 'Vui lòng nhập tên gói.';
+                el.classList.add('show');
+                return false;
+            }
+
+            const btn = document.getElementById('btnLuuGoi');
+            btn.disabled = true;
+            btn.textContent = 'Đang lưu...';
+
+            try {
+                let ket;
+                if (id) {
+                    payload.id = Number(id);
+                    ket = await goiBridge('CapNhatGoiSanPham', JSON.stringify(payload));
+                } else {
+                    payload.sanphamid = _spDangXemId;
+                    ket = await goiBridge('ThemGoiSanPham', JSON.stringify(payload));
+                }
+
+                if (!ket.success) {
+                    el.textContent = ket.message || 'Không thể lưu gói.';
+                    el.classList.add('show');
+                    return false;
+                }
+
+                dongModalGoiForm();
+                showToast(id ? 'Đã cập nhật gói.' : 'Đã thêm gói mới.', false);
+                await taiGoi(_spDangXemId);
+            } catch (err) {
+                el.textContent = err.message;
+                el.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Lưu';
+            }
+            return false;
+        }
+
+        async function xoaGoi(id) {
+            try {
+                const ket = await goiBridge('XoaGoiSanPham', id);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể xóa gói.');
+                    return;
+                }
+                showToast('Đã xóa gói.', false);
+                await taiGoi(_spDangXemId);
+            } catch (e) {
+                showToast('Lỗi: ' + e.message);
+            }
+        }
+
+        /* ================= MODAL XÓA SẢN PHẨM ================= */
+        let _dangXoaId = null;
+
+        function moModalXoa(id, ten) {
+            _dangXoaId = id;
+            document.getElementById('xoaTenSp').textContent = ten || '';
+            document.getElementById('modalXoa').classList.add('show');
+        }
+
+        function dongModalXoa() {
+            document.getElementById('modalXoa').classList.remove('show');
+            _dangXoaId = null;
+        }
+
+        async function xoaSanPhamXacNhan() {
+            if (_dangXoaId === null) return;
+            const btn = document.getElementById('btnXacNhanXoa');
+            btn.disabled = true;
+            btn.textContent = 'Đang xóa...';
+            try {
+                const ket = await goiBridge('XoaSanPham', _dangXoaId);
+                if (!ket.success) {
+                    showToast(ket.message || 'Không thể xóa sản phẩm.');
+                } else {
+                    showToast('Đã xóa sản phẩm.', false);
+                    timKiem();
+                }
+            } catch (err) {
+                showToast('Lỗi: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Xóa';
+                dongModalXoa();
+            }
+        }
+
+        /* ================= INIT ================= */
+        renderSidebar();
+        loadSanPham('', '', '');
+    </script>
+    <script src="creation-wizard.js"></script>
+</body>
+</html>

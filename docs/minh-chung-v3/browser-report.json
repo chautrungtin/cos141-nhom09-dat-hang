@@ -1,0 +1,56 @@
+{
+  "checks": [
+    "Empty profile cannot advance",
+    "Draft is saved after data consent",
+    "Revoking consent deletes session draft",
+    "Initialization and sample fill keep one beneficiary",
+    "Rider requires main before adding",
+    "Unapplied coverage change blocks next",
+    "Server rejects beneficiary total 90%",
+    "Health YES needs details",
+    "Review includes health declaration",
+    "Server quote is 6.2 million",
+    "Actual MySQL rollback keeps all four counts",
+    "Rollback keeps both cart items",
+    "Rollback keeps draft",
+    "Reload resumes quote and full draft",
+    "Editing draft invalidates server quote",
+    "Editing requires renewed declarations",
+    "Commit clears cart and draft",
+    "Commit delta orders",
+    "Commit delta details",
+    "Commit delta beneficiaries",
+    "Commit delta audits",
+    "Replaying quote returns same request without duplicate",
+    "New application has no old personal details or consent",
+    "Cancel removal preserves cart",
+    "Removing main removes dependent rider",
+    "History detail shows saved coverage and pending state",
+    "Mobile has no document horizontal overflow",
+    "Mobile declaration has no horizontal overflow",
+    "Reduced motion uses auto for every programmatic scroll",
+    "Reduced motion disables panel animation and button transitions",
+    "Current step and progress agree",
+    "Normal motion retains intentional step animation",
+    "Action bar follows fields without covering them",
+    "No uncaught browser errors"
+  ],
+  "passed": 34,
+  "errors": [],
+  "beforeRollback": {
+    "orders": 2,
+    "audits": 2,
+    "details": 4,
+    "beneficiaries": 2
+  },
+  "afterCommit": {
+    "orders": 3,
+    "audits": 3,
+    "details": 6,
+    "beneficiaries": 3
+  },
+  "viewportChecks": [
+    1440,
+    390
+  ]
+}
